@@ -1911,3 +1911,11 @@ html[data-view=home] .top-home{visibility:hidden}
   header.top.nav-open .top-nav a::after{display:none}
 }
 .ride .price s{opacity:.55;font-weight:500;margin-right:.2rem}
+/* several days in one booking */
+.cal-picked{margin:.6rem 0 0;font-weight:600;font-size:.9rem;color:var(--mint,#2ad1bd)}
+.day-tabs{display:flex;gap:.4rem;overflow-x:auto;padding:.1rem 0 .5rem;margin-bottom:.4rem}
+.dtab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.45rem .7rem;border-radius:12px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);background:none;color:inherit;font:inherit;cursor:pointer}
+.dtab small{font-size:.75rem;opacity:.8}
+.dtab.miss{border-color:#e0625a;border-style:dashed}
+.dtab.on{border-color:var(--mint,#2ad1bd);border-style:solid;background:color-mix(in srgb,var(--mint,#2ad1bd) 16%,transparent)}
+.same-time{margin:0 0 .8rem}

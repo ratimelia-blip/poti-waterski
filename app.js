@@ -4,6 +4,9 @@ const { auth, db, rpc, fn, equipName, equipInfo, equipText, i18n, fmt, iso, from
 const C = window.CONFIG, RIDES = window.RIDES, ui = window.PW.ui;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = k => i18n.t(k);
+Object.assign(window.DICT.ka, { daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
+Object.assign(window.DICT.en, { daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
+Object.assign(window.DICT.ru, { daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
 const state = {
@@ -229,15 +232,38 @@ async function loadMonth() {
   const closed = {};
   try {
     const [load, cl, lk, bl] = await Promise.all([rpc('slot_load', { d1, d2 }), rpc('closed_slots', { d1, d2 }).catch(() => []), rpc('slot_lakes', { d1, d2 }).catch(() => []), rpc('slot_boats', { d1, d2 }).catch(() => [])]);
-    const ll = {}; lk.forEach(r => { (ll[r.d] = ll[r.d] || {})[r.t] = r.lakes || []; }); state.lakeLoad = ll;
-    const bb = {}; bl.forEach(r => { (bb[r.d] = bb[r.d] || {})[r.t] = r.boats || []; }); state.boatLoad = bb;
+    const keep = o => { o = o || {}; Object.keys(o).forEach(k => { if (k >= d1 && k <= d2) delete o[k]; }); return o; };   // other months stay loaded (a booking can span months)
+    const ll = {}; lk.forEach(r => { (ll[r.d] = ll[r.d] || {})[r.t] = r.lakes || []; }); state.lakeLoad = Object.assign(keep(state.lakeLoad), ll);
+    const bb = {}; bl.forEach(r => { (bb[r.d] = bb[r.d] || {})[r.t] = r.boats || []; }); state.boatLoad = Object.assign(keep(state.boatLoad), bb);
     load.forEach(r => { (map[r.d] = map[r.d] || {})[r.t] = { used: r.used, coaches: r.coaches || [] }; });
     cl.forEach(r => { (closed[r.d] = closed[r.d] || {})[r.t || '*'] = r.reason || ''; });
-    state.load = map; state.closed = closed;
+    state.load = Object.assign(keep(state.load), map); state.closed = Object.assign(keep(state.closed), closed);
   } catch { state.load = {}; state.closed = {}; state.lakeLoad = {}; state.boatLoad = {}; }
   state.busyMonth = false; renderCalendar(); renderSlots(); renderCoaches();
 }
+/* ---------- several days in one booking (one lake only): state.mdays = [{ day, time }], state.md = the day being edited ---------- */
+const mdOn = () => !!(state.mdays && state.mdays.length > 1 && !multi());
+function saveDay() { if (mdOn()) { const p = state.mdays[state.md]; if (p) p.time = state.time; } }
+function loadDay(i) { saveDay(); state.md = i; state.day = state.mdays[i].day; state.time = state.mdays[i].time; }
+const pickedDays = () => mdOn() ? state.mdays.map(p => p.day) : state.day ? [state.day] : [];
+function toggleDay(d) {
+  saveDay();
+  const list = mdOn() ? state.mdays : state.day ? [{ day: state.day, time: state.time }] : [];
+  const k = list.findIndex(p => p.day === d), cur = state.day;
+  if (k >= 0) list.splice(k, 1);
+  else { if (list.length >= 10) return toast(t('maxDays')); list.push({ day: d, time: null }); list.sort((a, b) => a.day < b.day ? -1 : 1); }
+  const want = k >= 0 ? (cur === d ? (list[0] || {}).day : cur) : d;
+  if (list.length > 1) { state.mdays = list; state.md = Math.max(0, list.findIndex(p => p.day === want)); state.day = list[state.md].day; state.time = list[state.md].time; }
+  else { state.mdays = null; state.md = 0; state.day = list[0] ? list[0].day : null; state.time = list[0] ? list[0].time : null; }
+}
+function dayTabs() {
+  saveDay();
+  state.mdays.forEach(p => { if (p.time && (!state.dur || !startOk(p.day, p.time, state.dur, quarters(p.day)))) p.time = null; });
+  return `<div class="day-tabs" role="tablist">${state.mdays.map((p, i) => `<button type="button" role="tab" aria-selected="${i === state.md}" class="dtab${i === state.md ? ' on' : ''}${p.time ? '' : ' miss'}" data-dtab="${i}"><b>${esc(fmt(p.day, 'dm'))}</b><small>${p.time ? esc(`${p.time}–${addQ(p.time, state.dur)}`) : '—'}</small></button>`).join('')}</div>`
+    + (state.time && state.dur ? `<button type="button" class="btn-small same-time" data-same="1">${esc(t('sameTime'))}</button>` : '');
+}
 function renderCalendar() {
+  if (multi() && state.mdays) { saveDay(); state.mdays = null; state.md = 0; }   // two lakes: one day only
   const m = state.month;
   $('#calTitle').textContent = fmt(m, 'month');
   $('#calPrev').disabled = m <= thisMonth;
@@ -252,11 +278,12 @@ function renderCalendar() {
     const icon = '';   // no weather icons inside the calendar cells
     const past = di < todayIso(), off = !past && st.s === 'closed' && dayClosed(di);
     const label = `${fmt(date, 'long')} — ${st.s === 'loading' ? t('loading') : off ? t('dayOff') : st.s === 'closed' ? t('closed') : st.s === 'full' ? t('full') : t('slotsLeft')(st.free)}`;
-    html += `<button type="button" class="cd ${st.s}${past ? ' past' : ''}${off ? ' dayoff' : ''}${di === todayIso() ? ' today' : ''}" data-iso="${di}" aria-pressed="${state.day === di}"
+    html += `<button type="button" class="cd ${st.s}${past ? ' past' : ''}${off ? ' dayoff' : ''}${di === todayIso() ? ' today' : ''}" data-iso="${di}" aria-pressed="${pickedDays().includes(di)}"
       aria-label="${esc(label)}" ${st.s === 'closed' || st.s === 'loading' ? 'disabled' : ''}><b>${d}</b>${icon}
       ${st.s === 'free' || st.s === 'few' ? `<span class="cd-bar" aria-hidden="true"><i style="width:${st.pct}%"></i></span>` : '<i class="dot" aria-hidden="true"></i>'}</button>`;
   }
   $('#calGrid').innerHTML = html;
+  const pk = $('#calPicked'); if (pk) { pk.hidden = !mdOn(); pk.textContent = mdOn() ? t('daysPicked')(state.mdays.length) : ''; }
   // the whole rest of this month falls into a closed period → say when the club opens again
   const from = iso(m) < todayIso() ? todayIso() : iso(m), last = iso(new Date(m.getFullYear(), m.getMonth(), days));
   const pf = periodOf(from), pl = periodOf(last), per = pf && pl && pf === pl ? pf : null, note = $('#calNote');
@@ -269,13 +296,24 @@ $('#calNote').addEventListener('click', e => { if (e.target.id === 'calJump') { 
 $('#calNext').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); loadMonth(); });
 $('#calGrid').addEventListener('click', e => {
   const b = e.target.closest('.cd'); if (!b || b.disabled) return;
-  state.day = b.dataset.iso; state.time = null; if (multi()) state.legs.forEach(L => { L.time = null; });
-  $$('#calGrid .cd').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (multi()) { state.day = b.dataset.iso; state.time = null; state.legs.forEach(L => { L.time = null; }); }
+  else toggleDay(b.dataset.iso);
+  renderCalendar();
   renderRides(); renderSlots(); renderCoaches(); renderPassUse(); update();
 });
 
 /* ---------- hours ---------- */
-function renderSlots() {
+function renderSlots() { renderSlots1(); if (mdOn()) $('#slots').insertAdjacentHTML('afterbegin', dayTabs()); }
+$('#slots').addEventListener('click', e => {
+  const tb = e.target.closest('[data-dtab]');
+  if (tb && mdOn()) { const i = +tb.dataset.dtab; if (i !== state.md) { loadDay(i); renderSlots(); renderCoaches(); renderPassUse(); update(); } return; }
+  if (e.target.closest('[data-same]') && mdOn() && state.time) {
+    saveDay(); let miss = 0;
+    state.mdays.forEach((p, i) => { if (i === state.md) return; const ok = startOk(p.day, state.time, state.dur, quarters(p.day)); p.time = ok ? state.time : null; if (!ok) miss++; });
+    renderSlots(); update(); if (miss) toast(t('sameTimeMiss'));
+  }
+});
+function renderSlots1() {
   const box = $('#slots'), dw = $('#dayWx');
   $('#daySub').textContent = '';   // no date next to the title
   dw.hidden = true;                 // no weather in this step
@@ -438,6 +476,7 @@ const legLake = L => lakeName(state.lakes.find(l => l.id === L.lake) || (state.a
 const legWhen = L => L.time && L.dur ? `${L.time}–${addQ(L.time, L.dur)}` : '—';
 // which lake still needs a duration or an hour (null when everything is chosen)
 function legsMissing() {
+  if (mdOn()) { saveDay(); const i = state.mdays.findIndex(p => !p.time); return i < 0 ? null : { i, msg: `${fmt(state.mdays[i].day, 'dm')}: ${t('errTime')}` }; }
   if (!multi()) return null; saveLeg();
   for (let i = 0; i < state.legs.length; i++) {
     const L = state.legs[i];
@@ -447,7 +486,7 @@ function legsMissing() {
   return null;
 }
 state.legsMissing = legsMissing;
-state.showLeg = i => { if (multi() && i !== state.leg) { loadLeg(i); legChanged(); } };
+state.showLeg = i => { if (mdOn()) { if (i !== state.md) { loadDay(i); renderSlots(); renderCoaches(); renderPassUse(); update(); } return; } if (multi() && i !== state.leg) { loadLeg(i); legChanged(); } };
 function legChanged() { fitDur(); renderLakePick(); renderLegs(); renderDur(); renderCalendar(); renderSlots(); renderCoaches(); renderPassUse(); update(); }
 function renderLegs() {
   const dl = $('#durLake'); if (dl) dl.textContent = '';
@@ -596,7 +635,7 @@ const groupsText = (gr, sep = ', ') => (gr || []).map(g => `${g.n} × ${t('level
 
 /* ---------- passes the customer owns ---------- */
 const passLeft = p => p.hours_total - state.mine.filter(b => b.pass_id === p.id && b.status !== 'cancelled').length * 0.25;
-const passValid = (p, day) => p.status === 'active' && p.paid && (!day || (day >= p.starts_at && day <= p.expires_at)) && (!p.ride || p.ride === state.ride.id) && passLeft(p) >= state.dur / 4;
+const passValid = (p, day) => p.status === 'active' && p.paid && (!day || (mdOn() ? state.mdays.map(x => x.day) : [day]).every(d => d >= p.starts_at && d <= p.expires_at)) && (!p.ride || p.ride === state.ride.id) && passLeft(p) >= state.dur / 4 * (mdOn() ? state.mdays.length : 1);
 function renderPassUse() {
   const usable = state.myPasses.filter(p => passValid(p, state.day));
   const box = $('#passUse');
@@ -632,11 +671,12 @@ function legPrice() {
   return base == null ? null : Math.round(base * (100 - (pct || 0)) / 4) / 100 * state.dur + equipCost() + coachCost();
 }
 function currentPrice() {
+  if (mdOn()) { saveDay(); const d0 = state.day; let sum = 0; for (const p of state.mdays) { state.day = p.day; const v = legPrice(); if (v == null) { state.day = d0; return null; } sum += v; } state.day = d0; return sum; }   // offers can differ per day
   if (!multi()) return legPrice();
   saveLeg(); const ps = state.legs.map((_, i) => withLeg(i, legPrice));
   return ps.some(p => p == null) ? null : ps.reduce((a, p) => a + p, 0);
 }
-const summaryWhen = () => !multi() ? whenText() : !state.day ? t('noWhen') : `${fmt(state.day, 'long')} · ${state.legs.map(L => `${legLake(L)} ${legWhen(L)}`).join(' · ')}`;
+const summaryWhen = () => mdOn() ? (saveDay(), state.mdays.map(p => `${fmt(p.day, 'dm')} ${p.time ? `${p.time}–${addQ(p.time, state.dur)}` : '—'}`).join(' · ') + ` (${durText(state.dur)} × ${state.mdays.length})`) : !multi() ? whenText() : !state.day ? t('noWhen') : `${fmt(state.day, 'long')} · ${state.legs.map(L => `${legLake(L)} ${legWhen(L)}`).join(' · ')}`;
 function update() {
   renderCoaches(); if (multi()) renderLegs();
   const coach = state.coaches.find(c => c.id === state.coach);
@@ -712,6 +752,11 @@ async function submit() {
   const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = t('sending');
   let res = 'error', row = null;
   let rows = rangeOf(state.time).map(h => ({ ...booking, time: h, group_id: group }));
+  const md = mdOn();
+  if (md) {   // several days: one booking per day, sent together (all or nothing)
+    saveDay();
+    rows = state.mdays.flatMap((p, i) => { const gid = i ? newId() : group; return rangeOf(p.time, state.dur).map(h => ({ ...booking, date: p.day, time: h, group_id: gid })); });
+  }
   if (multi()) {   // two lakes: one booking per lake, sent together (all or nothing)
     saveLeg();
     rows = state.legs.flatMap((L, i) => {
@@ -722,14 +767,14 @@ async function submit() {
   }
   try {
     const r = await db('bookings?select=id,ride,date,time,riders,level,name,phone,notes,price,paid,rider_groups,lake_id,equip_sets,equip_items,group_id', { method: 'POST', body: rows, prefer: 'return=representation' });
-    if (multi() && r) r.forEach(x => { if (!r.find(y => y.group_id === x.group_id && y.id !== x.id && y.time < x.time)) x.first = true; });
-    row = r && r[0] && { ...r[0], time: state.time, dur: multi() ? state.dur : r.length, multiWhen: multi() ? summaryWhen() : null, firsts: multi() ? r.filter(x => x.first).map(x => x.id) : null, riders: state.riders, rider_groups: state.groups, price: r.some(x => x.price == null) ? null : r.reduce((a, x) => a + +x.price, 0), paid: r.every(x => x.paid) };
+    if ((multi() || md) && r) r.forEach(x => { if (!r.find(y => y.group_id === x.group_id && y.id !== x.id && y.time < x.time)) x.first = true; });
+    row = r && r[0] && { ...r[0], time: state.time, dur: multi() || md ? state.dur : r.length, multiWhen: multi() || md ? summaryWhen() : null, firsts: multi() || md ? r.filter(x => x.first).map(x => x.id) : null, riders: state.riders, rider_groups: state.groups, price: r.some(x => x.price == null) ? null : r.reduce((a, x) => a + +x.price, 0), paid: r.every(x => x.paid) };
     res = 'ok';
   }
   catch (x) { res = x.code === '23505' ? 'taken' : x.code === 'PW001' ? 'coach' : x.code === 'PW015' ? 'boat' : x.code === 'PW002' ? 'pass' : x.code === 'PW010' ? 'equip' : x.code === 'PW005' || x.code === 'PW008' ? 'closed' : x.status === 401 ? 'auth' : 'error'; }
   btn.disabled = false; update();
   if (res === 'auth') { await auth.signOut(); ui.renderAccount(); return ui.open('in', () => afterAuth().then(submitIfReady)); }
-  if (res === 'taken') { state.time = null; await loadMonth(); update(); return err.textContent = t('errTaken'); }
+  if (res === 'taken') { state.time = null; await loadMonth(); if (mdOn()) renderSlots(); update(); return err.textContent = t('errTaken'); }
   if (res === 'equip') { await loadClub(); return err.textContent = t('errEquip'); }
   if (res === 'boat') { state.boat = null; await loadMonth(); update(); return err.textContent = t('errBoat'); }
   if (res === 'coach') { state.coach = null; await loadMonth(); update(); return err.textContent = t('errCoach'); }
@@ -777,7 +822,7 @@ $('#payBtn').addEventListener('click', e => startPay('booking', e.target.dataset
 $('#again').addEventListener('click', () => {
   const keep = { name: form.name.value, phone: form.phone.value };
   form.reset(); form.name.value = keep.name; form.phone.value = keep.phone;
-  Object.assign(state, { ride: RIDES[0], day: null, time: null, dur: 0, lake: null, riders: 1, groups: [{ l: 1, n: 1 }], legs: null, leg: 0, equip: 'own', eqSel: {}, last: null, offer: null, coach: null, coachPicked: false, boat: null, pass: null }); renderDur(); renderLakePick(); renderLegs();
+  Object.assign(state, { ride: RIDES[0], day: null, time: null, dur: 0, lake: null, riders: 1, groups: [{ l: 1, n: 1 }], legs: null, leg: 0, mdays: null, md: 0, equip: 'own', eqSel: {}, last: null, offer: null, coach: null, coachPicked: false, boat: null, pass: null }); renderDur(); renderLakePick(); renderLegs();
   prefill(ui.state.profile); renderGroups(); renderRides(); renderEquip(); renderOffers(); renderCoaches(); renderPassUse(); renderCalendar(); renderSlots(); update();
   $('#done').hidden = true; form.hidden = false;
 });
@@ -1058,8 +1103,8 @@ const SAVE = 'pw.booking';
 function saveBooking() {
   try {
     if (!state.picked && !state.day) return sessionStorage.removeItem(SAVE);
-    saveLeg();
-    sessionStorage.setItem(SAVE, JSON.stringify({ ride: state.ride.id, picked: state.picked, groups: state.groups, riders: state.riders, day: state.day, time: state.time, dur: state.dur, lake: state.lake,
+    saveLeg(); saveDay();
+    sessionStorage.setItem(SAVE, JSON.stringify({ mdays: state.mdays || null, md: state.md || 0, ride: state.ride.id, picked: state.picked, groups: state.groups, riders: state.riders, day: state.day, time: state.time, dur: state.dur, lake: state.lake,
       equip: state.equip, eqSel: state.eqSel, coach: state.coach, boat: state.boat, coachPicked: !!state.coachPicked, legs: state.legs || null, leg: state.leg || 0, payMethod: state.payMethod, month: iso(state.month) }));
   } catch {}
 }
@@ -1077,6 +1122,7 @@ try {
     if (s.month) { const m = fromIso(s.month); if (m >= thisMonth && m <= lastMonth) state.month = m; }
     state.boat = s.boat || null;
     if (Array.isArray(s.legs) && s.legs.length === 2 && state.riders >= 2) { state.legs = s.legs; state.leg = s.leg ? 1 : 0; }
+    else if (Array.isArray(s.mdays)) { const l = s.mdays.filter(p => p && p.day >= todayIso()); if (l.length > 1) { state.mdays = l; state.md = Math.min(+s.md || 0, l.length - 1); state.day = l[state.md].day; state.time = l[state.md].time || null; } }
   }
 } catch {}
 form.addEventListener('input', () => setTimeout(saveBooking, 100)); form.addEventListener('click', () => setTimeout(saveBooking, 150)); form.addEventListener('change', () => setTimeout(saveBooking, 100));
