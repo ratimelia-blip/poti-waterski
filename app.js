@@ -87,7 +87,9 @@ $('#galThumbs').addEventListener('click', e => { const b = e.target.closest('[da
 $('#galModal').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') openGallery(gal.lake, gal.i - 1); if (e.key === 'ArrowRight') openGallery(gal.lake, gal.i + 1); });
 const rideOn = id => !state.prices[id] || state.prices[id].active !== false;
 const fullPriceOf = id => state.prices[id] && state.prices[id].price != null ? +state.prices[id].price : null;
-const discOf = id => state.prices[id] ? +state.prices[id].discount_pct || 0 : 0;   // the service's own discount, in %
+// offers apply by themselves: the best active offer for the service on the ride day (today until a day is picked) — same rule as the database
+const bestOffer = (id, day = state.day || todayIso()) => state.offers.filter(o => o.discount_percent && (!o.ride || o.ride === id) && offerOk(o, day)).sort((a, b) => b.discount_percent - a.discount_percent)[0] || null;
+const discOf = (id, day) => (bestOffer(id, day) || {}).discount_percent || 0;
 const priceOf = id => { const f = fullPriceOf(id); return f == null ? null : f * (100 - discOf(id)) / 100; };   // price after the discount
 
 /* ---------- rides ---------- */
@@ -164,9 +166,9 @@ $('#equipBox').addEventListener('click', e => {
 });
 
 /* ---------- offers ---------- */
-const offerOk = (o, day) => (!o.valid_from || day >= o.valid_from) && (!o.valid_to || day <= o.valid_to);
+function offerOk(o, day) { return  (!o.valid_from || day >= o.valid_from) && (!o.valid_to || day <= o.valid_to); }
 function renderOffers() {
-  $('#offers').hidden = !state.offers.length;
+  $('#offers').hidden = true; return;   // offers are shown as the old → new price on each service card
   $('#offerRow').innerHTML = state.offers.map(o => {
     const on = state.offer && state.offer.id === o.id;
     const when = o.valid_from && o.valid_from > todayIso() ? t('offerFrom')(fmt(o.valid_from, 'dm')) : o.valid_to ? t('offerUntil')(fmt(o.valid_to, 'dm')) : '';
@@ -269,7 +271,7 @@ $('#calGrid').addEventListener('click', e => {
   const b = e.target.closest('.cd'); if (!b || b.disabled) return;
   state.day = b.dataset.iso; state.time = null; if (multi()) state.legs.forEach(L => { L.time = null; });
   $$('#calGrid .cd').forEach(x => x.setAttribute('aria-pressed', x === b));
-  renderSlots(); renderCoaches(); renderPassUse(); update();
+  renderRides(); renderSlots(); renderCoaches(); renderPassUse(); update();
 });
 
 /* ---------- hours ---------- */
@@ -626,7 +628,7 @@ const coachFee = () => (needsCoach() ? +state.settings.beginner_coach_fee || 0 :
 const coachCost = () => coachFee() > 0 ? Math.round(coachFee() / 4 * 100) / 100 * state.dur : 0;
 function legPrice() {
   if (state.pass) return equipCost() + coachCost();
-  const base = fullPriceOf(state.ride.id), pct = Math.max(state.offer && state.offer.discount_percent || 0, discOf(state.ride.id));   // same rule as the database: the bigger discount, never both
+  const base = fullPriceOf(state.ride.id), pct = discOf(state.ride.id);
   return base == null ? null : Math.round(base * (100 - (pct || 0)) / 4) / 100 * state.dur + equipCost() + coachCost();
 }
 function currentPrice() {
@@ -706,7 +708,7 @@ async function submit() {
   const levelSum = state.groups.length === 1 ? window.DICT.en.levels[state.groups[0].l] : 'Mixed';
   const booking = { ride: state.ride.id, date: state.day, time: state.time, riders: state.riders, rider_groups: state.groups.map(g => ({ l: g.l, n: g.n })),
     level: levelSum, name, phone, email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null, notes: form.notes.value.trim() || null, lang: i18n.lang, equip_items: equipItems().length ? equipItems() : null,
-    offer_id: state.offer && !state.pass ? state.offer.id : null, coach_id: allBeginners() ? null : state.coach, pass_id: state.pass, lake_id: state.lake || null, no_coach: !allBeginners() && !state.coach, boat_id: allPro() ? state.boat : null };
+    offer_id: null, coach_id: allBeginners() ? null : state.coach, pass_id: state.pass, lake_id: state.lake || null, no_coach: !allBeginners() && !state.coach, boat_id: allPro() ? state.boat : null };
   const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = t('sending');
   let res = 'error', row = null;
   let rows = rangeOf(state.time).map(h => ({ ...booking, time: h, group_id: group }));
