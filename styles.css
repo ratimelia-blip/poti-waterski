@@ -1888,3 +1888,26 @@ html body .lake-map .lm-zone.is-open{box-shadow:inset 0 0 0 4px var(--sun),inset
 /* a small press feedback on everything clickable */
 html body :is(.ride,.eq-opt,.pm,.coach,.lk-any,.q,.cal .cd,.seg button,.tabs button,.o-tabs button):active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){html body :is(.ride,.eq-opt,.pm,.coach,.lk-any,.q,.cal .cd,.seg button,.tabs button,.o-tabs button):active{transform:none}}
+
+/* ===== one screen at a time (views.js): each screen hides everything that isn't its own ===== */
+html[data-view=home] main.layout>:not(.visual),html[data-view=book] main.layout>:not(.booking),
+html[data-view]:not([data-view=home]):not([data-view=book]) main.layout,
+html[data-view]:not([data-view=visit]) body>footer,
+html[data-view=home] body>section,html[data-view=book] body>section,
+html[data-view=mine] body>section:not(#mine),html[data-view=passes] body>section:not(#passesSec),
+html[data-view=reviews] body>section:not(#reviews),html[data-view=visit] body>section:not(#weather):not(#visit){display:none!important}
+html[data-view=book] main.layout{grid-template-columns:1fr!important;max-width:760px;margin:0 auto}
+@media (min-height:500px){html[data-view=home],html[data-view=home] body{overflow:hidden;height:100%}}
+html[data-view=home] .top-home{visibility:hidden}
+.top-home{display:flex;align-items:center;flex:0 0 auto}
+.top-home img{height:36px;width:auto}
+.top-nav a[data-v=book]{color:var(--sun,#f5a623)}
+.top-nav a[aria-current]:not([data-v=book]){color:var(--mint)}
+.nav-btn{display:none;background:none;border:1px solid color-mix(in srgb,#fff 30%,transparent);color:#fff;border-radius:10px;width:42px;height:38px;font-size:1.2rem;cursor:pointer}
+@media (max-width:1100px){
+  .nav-btn{display:inline-flex;align-items:center;justify-content:center}
+  header.top.nav-open .top-nav{display:flex;flex-direction:column;position:absolute;top:100%;left:0;right:0;margin:0;gap:0;padding:.4rem 1rem 1rem;background:var(--navy);box-shadow:0 12px 24px rgba(0,0,0,.35)}
+  header.top.nav-open .top-nav a{padding:.8rem .3rem;font-size:1.05rem;border-bottom:1px solid color-mix(in srgb,#fff 10%,transparent)}
+  header.top.nav-open .top-nav a::after{display:none}
+}
+.ride .price s{opacity:.55;font-weight:500;margin-right:.2rem}

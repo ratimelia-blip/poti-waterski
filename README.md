@@ -21,7 +21,7 @@ Live: https://ratimelia-blip.github.io/poti-waterski/ (the planned domain is plc
 - `i18n.js`, `community-i18n.js`: texts in Georgian, English and Russian
 
 ### Making a change
-1. Edit the files and test locally. Any static server works, for example `python3 -m http.server`, or run `start-server.bat` on Windows.
+1. Edit the files and test locally. Any static server works, for example `python3 -m http.server`.
 2. Bump the `?v=YYYYMMDDx` cache version on the `<script>` and `<link>` tags in the HTML files so browsers load the new files.
 3. Commit and push to `main`.
 

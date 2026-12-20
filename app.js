@@ -86,7 +86,9 @@ $('#galNext').addEventListener('click', () => openGallery(gal.lake, gal.i + 1));
 $('#galThumbs').addEventListener('click', e => { const b = e.target.closest('[data-gi]'); if (b) openGallery(gal.lake, +b.dataset.gi); });
 $('#galModal').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') openGallery(gal.lake, gal.i - 1); if (e.key === 'ArrowRight') openGallery(gal.lake, gal.i + 1); });
 const rideOn = id => !state.prices[id] || state.prices[id].active !== false;
-const priceOf = id => state.prices[id] && state.prices[id].price != null ? +state.prices[id].price : null;
+const fullPriceOf = id => state.prices[id] && state.prices[id].price != null ? +state.prices[id].price : null;
+const discOf = id => state.prices[id] ? +state.prices[id].discount_pct || 0 : 0;   // the service's own discount, in %
+const priceOf = id => { const f = fullPriceOf(id); return f == null ? null : f * (100 - discOf(id)) / 100; };   // price after the discount
 
 /* ---------- rides ---------- */
 function renderRides() {
@@ -96,9 +98,11 @@ function renderRides() {
   if (!list.some(r => r.id === state.ride.id) && list.length) state.ride = list[0];
   $('#rides').innerHTML = list.map(r => {
     const [name, info, tag] = t('rides')[r.id] || [r.id, ''], p = priceOf(r.id);
-    const price = p != null ? `₾${money(p)} ${t('perHour')}` : t('onRequest');
+    const d = p != null ? discOf(r.id) : 0;
+    const price = p == null ? esc(t('onRequest')) : `${d ? `<s>₾${money(fullPriceOf(r.id))}</s> ` : ''}₾${money(p)} ${esc(t('perHour'))}`;
+    const badge = d ? `−${d}%` : r.tag && tag ? tag : '';
     return `<label class="ride"><input type="radio" name="ride" value="${r.id}" ${state.picked && state.ride.id === r.id ? 'checked' : ''}>
-      ${r.tag && tag ? `<span class="tag">${esc(tag)}</span>` : ''}<b>${esc(name)}</b><small>${esc(info)}</small><span class="price">${esc(price)}</span></label>`;
+      ${badge ? `<span class="tag">${esc(badge)}</span>` : ''}<b>${esc(name)}</b><small>${esc(info)}</small><span class="price">${price}</span></label>`;
   }).join('');
   placeEquip();
 }
@@ -622,7 +626,7 @@ const coachFee = () => (needsCoach() ? +state.settings.beginner_coach_fee || 0 :
 const coachCost = () => coachFee() > 0 ? Math.round(coachFee() / 4 * 100) / 100 * state.dur : 0;
 function legPrice() {
   if (state.pass) return equipCost() + coachCost();
-  const base = priceOf(state.ride.id), pct = state.offer && state.offer.discount_percent;
+  const base = fullPriceOf(state.ride.id), pct = Math.max(state.offer && state.offer.discount_percent || 0, discOf(state.ride.id));   // same rule as the database: the bigger discount, never both
   return base == null ? null : Math.round(base * (100 - (pct || 0)) / 4) / 100 * state.dur + equipCost() + coachCost();
 }
 function currentPrice() {
@@ -638,7 +642,7 @@ function update() {
   $('#sumRide').textContent = !state.picked ? '—' : `${rideName(state.ride.id)} · ${t('rider')(state.riders)}${coach ? ' · ' + coach.name : ''}${state.boat && allPro() ? ' · 🚤 ' + ((state.allBoats || []).find(b => b.id === state.boat) || {}).name : ''}${multi() ? ' · ' + state.legs.map(legLake).join(' + ') : lk ? ' · ' + lakeName(lk) : ''}${sets ? ' · 🏄 ' + equipText({ equip_items: equipItems().map(x => ({ ...x, ...state.gear.find(g => g.id === x.id) , n: x.n })) }) : ''}`;
   $('#sumWhen').textContent = summaryWhen();
   const o = state.offer, pct = o && o.discount_percent, p = currentPrice();
-  $('#sumTotal').textContent = state.pass ? (p ? `${t('byPass')} + ₾${money(p)}` : t('byPass')) : p == null ? (pct ? t('offerOff')(pct) : t('onRequest')) : '₾' + money(p);
+  $('#sumTotal').textContent = !state.picked ? '—' : state.pass ? (p ? `${t('byPass')} + ₾${money(p)}` : t('byPass')) : p == null ? (pct ? t('offerOff')(pct) : t('onRequest')) : '₾' + money(p);
   $('#holdNote').hidden = !C.onlinePayment || !(p > 0);
   $('#sumOffer').hidden = !o; if (o) $('#sumOffer').textContent = `🔥 ${o.title}${pct ? ' · ' + t('offerOff')(pct) : ''}`;
   $('#submitBtn').textContent = t(auth.session ? 'submit' : 'submitLogin');
@@ -799,7 +803,7 @@ async function handleReviewLink() {
     if (!b) return;
     const ids = b.group_id ? state.mine.filter(x => x.group_id === b.group_id).map(x => x.id) : [b.id];
     if (ids.some(i => state.myReviews.has(i))) return toast(t('reviewed'), 'ok');
-    $('#mine').scrollIntoView({ behavior: 'smooth' });
+    location.hash = '#mine';
     openReview(id);
   };
   if (!auth.session) return ui.open('in', () => afterAuth().then(open));
@@ -926,7 +930,7 @@ $('#plans').addEventListener('click', e => {
       await loadMine();
       if (p && (C.onlinePassPayment || C.onlinePayment) && p.price > 0) return startPay('pass', p.id, b);   // straight to the bank's payment page
       toast(t('passReqDone'), 'ok');
-      $('#mine').scrollIntoView({ behavior: 'smooth' });
+      location.hash = '#mine';
     } catch { toast(t('errNet'), 'bad'); }
     b.disabled = false;
   };
@@ -1081,7 +1085,6 @@ clearDetails(); window.addEventListener('pageshow', clearDetails);
 const clubReady = loadClub().catch(() => {});
 ui.init({ onSignIn: p => { prefill(p); afterAuth().then(resumeBooking); }, onSignOut: () => { prefill(); afterAuth(); } }).then(p => { prefill(p); return afterAuth(); }).then(handleReviewLink).then(handlePayReturn)
   .then(() => clubReady).then(() => loadMonth()).then(resumeBooking).catch(() => {});
-clubReady.then(() => requestAnimationFrame(() => { document.documentElement.classList.remove('boot'); try { if (+sessionStorage.getItem('pw.step') > 0 && state.picked) window.scrollTo(0, Math.max(0, form.getBoundingClientRect().top + window.scrollY - 76)); } catch {} }));   // the page stays hidden until the club's own services/prices are in — no flash of built-in defaults
+clubReady.then(() => requestAnimationFrame(() => { document.documentElement.classList.remove('boot');  }));   // the page stays hidden until the club's own services/prices are in — no flash of built-in defaults
 loadMonth(); loadWeather(); loadReviews();
-if (location.hash === '#mine') setTimeout(() => $('#mine').scrollIntoView(), 700);
 })();
