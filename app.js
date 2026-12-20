@@ -642,7 +642,7 @@ function update() {
   $('#sumRide').textContent = !state.picked ? '—' : `${rideName(state.ride.id)} · ${t('rider')(state.riders)}${coach ? ' · ' + coach.name : ''}${state.boat && allPro() ? ' · 🚤 ' + ((state.allBoats || []).find(b => b.id === state.boat) || {}).name : ''}${multi() ? ' · ' + state.legs.map(legLake).join(' + ') : lk ? ' · ' + lakeName(lk) : ''}${sets ? ' · 🏄 ' + equipText({ equip_items: equipItems().map(x => ({ ...x, ...state.gear.find(g => g.id === x.id) , n: x.n })) }) : ''}`;
   $('#sumWhen').textContent = summaryWhen();
   const o = state.offer, pct = o && o.discount_percent, p = currentPrice();
-  $('#sumTotal').textContent = !state.picked ? '—' : state.pass ? (p ? `${t('byPass')} + ₾${money(p)}` : t('byPass')) : p == null ? (pct ? t('offerOff')(pct) : t('onRequest')) : '₾' + money(p);
+  $('#sumTotal').textContent = !state.picked || !state.dur ? '—' : state.pass ? (p ? `${t('byPass')} + ₾${money(p)}` : t('byPass')) : p == null ? (pct ? t('offerOff')(pct) : t('onRequest')) : '₾' + money(p);
   $('#holdNote').hidden = !C.onlinePayment || !(p > 0);
   $('#sumOffer').hidden = !o; if (o) $('#sumOffer').textContent = `🔥 ${o.title}${pct ? ' · ' + t('offerOff')(pct) : ''}`;
   $('#submitBtn').textContent = t(auth.session ? 'submit' : 'submitLogin');
