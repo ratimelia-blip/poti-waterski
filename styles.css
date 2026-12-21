@@ -1931,3 +1931,4 @@ html[data-view=home] .top-home{visibility:hidden}
 .coach-pay{margin-top:1.6rem}
 .cp-form{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1rem}
 .cp-form>*{flex:1 1 140px}
+.oc-hint{display:block;font-size:.75rem;margin-top:.15rem}
