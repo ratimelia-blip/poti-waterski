@@ -203,7 +203,7 @@ function renderInbox() {
 $('#inbox').addEventListener('input', e => { const n = e.target.dataset.note; if (n) state.notes[n] = e.target.value; });
 document.addEventListener('change', async e => {
   const bs = e.target.closest('[data-boat]'), cs = e.target.closest('[data-coachsel]');
-  if (bs) { await patch('bookings', bs.dataset.boat, { boat_id: bs.value }, false); load(); }
+  if (bs) { try { await rpc('staff_set_boat', { p_booking: bs.dataset.boat, p_boat: bs.value || null }); } catch (x) { $('#tblError').textContent = t(x.code === 'PW015' ? 'errBoat' : 'errNet'); } load(); }   // also logs the boat's fuel and oil
   if (cs) { await patch('bookings', cs.dataset.coachsel, { coach_id: cs.value || null }); load(); }
   const ls = e.target.closest('[data-lakesel]');
   if (ls) {
@@ -245,7 +245,7 @@ function revenueIn(d0, d1) {
 }
 // statistics: one month at a time (‹ › arrows), compared with the month before
 let stOff = 0;
-document.addEventListener('click', e => { const b = e.target.closest('[data-ststep]'); if (!b) return; stOff = Math.min(0, Math.max(-36, stOff + +b.dataset.ststep)); renderKpis(); renderBreakdowns(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-ststep]'); if (!b) return; stOff = Math.min(0, Math.max(-36, stOff + +b.dataset.ststep)); renderKpis(); renderBreakdowns(); window.ownerStOff = stOff; if (window.ownerExtra && window.ownerExtra.dash) window.ownerExtra.dash(); });
 function monthStats(off) {
   const [m0, m1] = monthBounds(off), a = iso(m0), z = iso(m1);
   const rows = state.bookings.filter(b => b.status !== 'cancelled' && b.date >= a && b.date <= z);

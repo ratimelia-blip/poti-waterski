@@ -5,22 +5,22 @@ const ui = window.PW.ui;
 const $ = s => document.querySelector(s);
 const t = k => i18n.t(k);
 const X = {
-  ka: { tabMine: 'ჩემი ჯავშნები', tabDay: 'დღის გრაფიკი', tabStats: 'სტატისტიკა', take: 'ავიღებ', give: 'დათმობა', mineLbl: 'შენ', freeLbl: 'მწვრთნელი არ ჰყავს', noCoachLbl: 'მწვრთნელის გარეშე', bookedAt: 'დაჯავშნა', dayEmpty: 'ამ დღეს ჯავშანი არ არის.',
+  ka: { boatLbl: 'კატერი', boatPick: 'აირჩიე კატერი', boatSaved: 'კატერი მიბმულია', boatCleared: 'კატერი მოხსნილია', errBoatBusy: 'ეს კატერი ამ დროს დაკავებულია', tabMine: 'ჩემი ჯავშნები', tabDay: 'დღის გრაფიკი', tabStats: 'სტატისტიკა', take: 'ავიღებ', give: 'დათმობა', mineLbl: 'შენ', freeLbl: 'მწვრთნელი არ ჰყავს', noCoachLbl: 'მწვრთნელის გარეშე', bookedAt: 'დაჯავშნა', dayEmpty: 'ამ დღეს ჯავშანი არ არის.',
     sHours: 'ნავარჯიშები', sSess: 'ვარჯიში', sRiders: 'მხედარი', sEarned: 'გამომუშავებული (ხელზე)', sPaid: 'გადახდილი ამ თვეში', sDebt: 'დავალიანება (ჯამში)', sAdv: 'ავანსი (ზედმეტად გადახდილი)', sByRide: 'დისციპლინების მიხედვით', sList: 'ვარჯიშები',
     sNoRate: 'განაკვეთი ჯერ არ არის მითითებული — თანხები 0-ს აჩვენებს. სთხოვე მფლობელს.', sNone: 'ამ თვეში ჩატარებული ვარჯიში არ არის.', okTake: 'ჯავშანი შენზეა', okGive: 'ჯავშანი დათმე',
     e_taken: 'უკვე სხვა მწვრთნელს აქვს', e_busy: 'ამ დროს სხვა ჯავშანი გაქვს', e_ride: 'ეს დისციპლინა შენთვის არ არის მითითებული', e_past: 'ვარჯიში უკვე დაიწყო', e_nocoach: 'მომხმარებელმა მწვრთნელის გარეშე აირჩია', e_cust: 'მომხმარებელმა თავად აგირჩია — დათმობა მფლობელის გავლით', h: 'სთ' },
-  en: { tabMine: 'My bookings', tabDay: 'Day schedule', tabStats: 'Statistics', take: 'Take it', give: 'Give back', mineLbl: 'You', freeLbl: 'No coach yet', noCoachLbl: 'No coach wanted', bookedAt: 'Booked', dayEmpty: 'No bookings this day.',
+  en: { boatLbl: 'Boat', boatPick: 'Pick the boat', boatSaved: 'Boat set', boatCleared: 'Boat removed', errBoatBusy: 'That boat is busy at this time', tabMine: 'My bookings', tabDay: 'Day schedule', tabStats: 'Statistics', take: 'Take it', give: 'Give back', mineLbl: 'You', freeLbl: 'No coach yet', noCoachLbl: 'No coach wanted', bookedAt: 'Booked', dayEmpty: 'No bookings this day.',
     sHours: 'Coached', sSess: 'sessions', sRiders: 'riders', sEarned: 'Earned (net)', sPaid: 'Paid this month', sDebt: 'Owed to you (total)', sAdv: 'Advance (overpaid)', sByRide: 'By discipline', sList: 'Sessions',
     sNoRate: 'Your pay rate isn’t set yet — amounts show 0. Ask the owner.', sNone: 'No sessions this month.', okTake: 'The booking is yours', okGive: 'You gave the booking back',
     e_taken: 'Another coach already has it', e_busy: 'You have another booking at that time', e_ride: 'This discipline isn’t set for you', e_past: 'It has already started', e_nocoach: 'The customer chose no coach', e_cust: 'The customer chose you — ask the owner to change it', h: 'h' },
-  ru: { tabMine: 'Мои брони', tabDay: 'График дня', tabStats: 'Статистика', take: 'Взять', give: 'Отдать', mineLbl: 'Вы', freeLbl: 'Без тренера', noCoachLbl: 'Тренер не нужен', bookedAt: 'Забронировано', dayEmpty: 'В этот день броней нет.',
+  ru: { boatLbl: 'Катер', boatPick: 'Выберите катер', boatSaved: 'Катер выбран', boatCleared: 'Катер снят', errBoatBusy: 'Этот катер занят в это время', tabMine: 'Мои брони', tabDay: 'График дня', tabStats: 'Статистика', take: 'Взять', give: 'Отдать', mineLbl: 'Вы', freeLbl: 'Без тренера', noCoachLbl: 'Тренер не нужен', bookedAt: 'Забронировано', dayEmpty: 'В этот день броней нет.',
     sHours: 'Проведено', sSess: 'тренировок', sRiders: 'райдеров', sEarned: 'Заработано (на руки)', sPaid: 'Выплачено в этом месяце', sDebt: 'Долг вам (всего)', sAdv: 'Аванс (переплата)', sByRide: 'По дисциплинам', sList: 'Тренировки',
     sNoRate: 'Ставка ещё не указана — суммы показывают 0. Спросите владельца.', sNone: 'В этом месяце тренировок нет.', okTake: 'Бронь ваша', okGive: 'Вы отдали бронь',
     e_taken: 'Уже у другого тренера', e_busy: 'У вас другая бронь в это время', e_ride: 'Эта дисциплина вам не назначена', e_past: 'Уже началось', e_nocoach: 'Клиент выбрал без тренера', e_cust: 'Клиент выбрал вас — изменить может владелец', h: 'ч' } };
 ['ka', 'en', 'ru'].forEach(l => Object.assign(window.DICT[l], X[l]));
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
-const state = { tab: 'mine', day: null, mon: null, sched: [], stats: null, me: null, kind: null, rows: [], lakes: [], coaches: [], notes: [], range: 'week', lastSeen: null };
+const state = { boats: [], tab: 'mine', day: null, mon: null, sched: [], stats: null, me: null, kind: null, rows: [], lakes: [], coaches: [], notes: [], range: 'week', lastSeen: null };
 const toMin = q => +q.slice(0, 2) * 60 + +q.slice(3, 5);
 const fromMin = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const addQ = (q, n) => fromMin(toMin(q) + 15 * n);
@@ -50,7 +50,8 @@ async function start() {
     db(`${kind === 'coach' ? 'coaches' : 'drivers'}?user_id=eq.${uid}&select=id,name,user_id,active`).catch(() => []),
     db('lakes?select=id,name_ka,name_en,name_ru,active,driver_id&order=sort.asc').catch(() => []),
     db('coaches?select=id,name').catch(() => []),
-  ]);
+    db('boats?select=id,name,active&order=sort.asc').catch(() => []),
+  ]).then(r => { state.boats = r[3] || []; return r; });
   state.me = me[0] || null; state.lakes = lakes; state.coaches = coaches;
   if (!state.me) return gate(t('staffNotLinked'), false);
   $('#stGate').hidden = true; $('#stBody').hidden = false; $('#bellBtn').hidden = false;
@@ -68,7 +69,7 @@ async function load() {
   const mine = state.kind === 'coach' ? `coach_id=eq.${state.me.id}` : `status=neq.cancelled`, from = iso(new Date(Date.now() - 30 * 864e5));
   try {
     const [rows, notes] = await Promise.all([
-      db(`bookings?select=id,ride,date,time,riders,rider_groups,level,name,phone,notes,status,lake_id,coach_id,driver_id,equip_sets,equip_items,group_id&${mine}&date=gte.${from}&status=neq.cancelled&order=date.asc,time.asc&limit=5000`),
+      db(`bookings?select=id,ride,date,time,riders,rider_groups,level,name,phone,notes,status,lake_id,boat_id,coach_id,driver_id,equip_sets,equip_items,group_id&${mine}&date=gte.${from}&status=neq.cancelled&order=date.asc,time.asc&limit=5000`),
       db(`notifications?select=*&user_id=eq.${auth.session.user.id}&order=created_at.desc&limit=60`),
     ]);
     const before = new Set(state.notes.map(n => n.id));
@@ -108,7 +109,8 @@ function render() {
           <span>${esc(t('rider')(b.riders))}${b.rider_groups ? ' — ' + esc(groupsText(b.rider_groups)) : ''}${equipText(b) ? ' · 🏄 ' + esc(equipText(b)) : ''}</span>
           <span class="muted">${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\s/g, ''))}">${esc(b.phone)}</a>${wa ? ` · <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${state.kind === 'driver' && coach ? ' · 🎓 ' + esc(coach.name) : ''}</span>
           ${b.notes ? `<span class="st-notes">“${esc(b.notes)}”</span>` : ''}
-          ${b.date >= today ? `<label class="st-lake${b.lake_id ? '' : ' unset'}"><span>🌊 ${esc(t('lakeLabel'))}</span><select data-lakesel="${b.id}"><option value="">${esc(t('lakePick'))}</option>${state.lakes.filter(l => l.active !== false || l.id === b.lake_id).map(l => `<option value="${l.id}" ${l.id === b.lake_id ? 'selected' : ''}>${esc(lakeName(l.id))}</option>`).join('')}</select></label>` : ''}</div>
+          ${b.date >= today ? `<label class="st-lake${b.lake_id ? '' : ' unset'}"><span>🌊 ${esc(t('lakeLabel'))}</span><select data-lakesel="${b.id}"><option value="">${esc(t('lakePick'))}</option>${state.lakes.filter(l => l.active !== false || l.id === b.lake_id).map(l => `<option value="${l.id}" ${l.id === b.lake_id ? 'selected' : ''}>${esc(lakeName(l.id))}</option>`).join('')}</select></label>` : ''}
+          ${state.kind === 'driver' && b.date >= today && state.boats.length ? `<label class="st-lake${b.boat_id ? '' : ' unset'}"><span>🚤 ${esc(t('boatLbl'))}</span><select data-boatsel="${b.id}"><option value="">${esc(t('boatPick'))}</option>${state.boats.filter(x => x.active !== false || x.id === b.boat_id).map(x => `<option value="${x.id}" ${x.id === b.boat_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div>
         <span class="badge ${b.status === 'new' ? 'new' : 'confirmed'}">${esc(t(b.status === 'new' ? 'st_new' : 'st_confirmed'))}</span>
       </article>`; }).join('')}</div>`).join('') : `<p class="cm-empty">${esc(t('stNone2'))}</p>`;
   const unread = state.notes.filter(n => !n.read_at).length;
@@ -132,6 +134,13 @@ $('#ntAllRead').addEventListener('click', async () => {
   load();
 });
 $('#stDays').addEventListener('change', async e => {
+  const bs = e.target.closest('[data-boatsel]');
+  if (bs) {   // the driver takes the booking with this boat: its fuel and oil are counted from the booking length
+    bs.disabled = true;
+    try { await rpc('staff_set_boat', { p_booking: bs.dataset.boatsel, p_boat: bs.value || null }); ui.toast(t(bs.value ? 'boatSaved' : 'boatCleared'), 'ok'); }
+    catch (x) { ui.toast(t(x.code === 'PW015' ? 'errBoatBusy' : 'errNet'), 'err'); }
+    return load();
+  }
   const sel = e.target.closest('[data-lakesel]'); if (!sel) return;
   sel.disabled = true;
   try { await rpc('staff_set_lake', { p_booking: sel.dataset.lakesel, p_lake: sel.value || null }); ui.toast(t(sel.value ? 'lakeSaved' : 'lakeCleared'), 'ok'); }
