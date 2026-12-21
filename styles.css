@@ -1941,3 +1941,4 @@ html[data-view=home] .top-home{visibility:hidden}
 .bc-grid label{display:flex;flex-direction:column;gap:.2rem;font-size:.8rem}
 .bc-note{display:block;font-size:.75rem}
 .bc-table td small{white-space:nowrap}
+.top-nav.owner-back{display:flex!important;margin-left:0}
