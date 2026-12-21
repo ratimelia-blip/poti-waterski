@@ -4,9 +4,9 @@ const { auth, db, rpc, fn, equipName, equipInfo, equipText, i18n, fmt, iso, from
 const C = window.CONFIG, RIDES = window.RIDES, ui = window.PW.ui;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = k => i18n.t(k);
-Object.assign(window.DICT.ka, { daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
-Object.assign(window.DICT.en, { daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
-Object.assign(window.DICT.ru, { daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
+Object.assign(window.DICT.ka, { brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
+Object.assign(window.DICT.en, { brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
+Object.assign(window.DICT.ru, { brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
 const state = {
@@ -685,6 +685,11 @@ function update() {
   $('#sumWhen').textContent = summaryWhen();
   const o = state.offer, pct = o && o.discount_percent, p = currentPrice();
   $('#sumTotal').textContent = !state.picked || !state.dur || !state.day || !state.time ? '—' : state.pass ? (p ? `${t('byPass')} + ₾${money(p)}` : t('byPass')) : p == null ? (pct ? t('offerOff')(pct) : t('onRequest')) : '₾' + money(p);
+  // how the total is made: ₾/h × length (× days), gear and coach the same way — one lake only
+  const ready = state.picked && state.dur && state.day && state.time && p != null && !state.pass && !multi(), nd = mdOn() ? state.mdays.length : 1;
+  const ln = (label, perH) => perH > 0 ? `${label} ₾${money(perH)}/h × ${durText(state.dur)}${nd > 1 ? ` × ${nd} ${t('brkDays')}` : ''}` : '';
+  const br = $('#sumBreak');
+  if (br) { br.hidden = !ready; br.innerHTML = ready ? [ln(rideName(state.ride.id), priceOf(state.ride.id)), ln(t('brkGear'), equipHourly()), ln(t('brkCoach'), coachFee())].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') : ''; }
   $('#holdNote').hidden = !C.onlinePayment || !(p > 0);
   $('#sumOffer').hidden = !o; if (o) $('#sumOffer').textContent = `🔥 ${o.title}${pct ? ' · ' + t('offerOff')(pct) : ''}`;
   $('#submitBtn').textContent = t(auth.session ? 'submit' : 'submitLogin');

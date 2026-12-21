@@ -29,7 +29,7 @@ function paint(scroll) {
   sum();
   if (scroll) { const y = form.getBoundingClientRect().top + window.scrollY - 76; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
 }
-const sum = () => { const el = document.querySelector('#sumTotal'); $('#wizSum').textContent = el ? el.textContent : ''; };
+const sum = () => { const el = document.querySelector('#sumTotal'), last = i === steps().length - 1; $('#wizSum').textContent = el && last ? el.textContent : ''; };   // the price is shown only on the last step
 // what must be chosen before leaving a step
 function blocker(jump) {   // jump: open the lake that still needs a choice (only when Next is pressed)
   const f = steps()[i]; if (!f) return '';

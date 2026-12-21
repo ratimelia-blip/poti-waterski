@@ -1932,3 +1932,5 @@ html[data-view=home] .top-home{visibility:hidden}
 .cp-form{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1rem}
 .cp-form>*{flex:1 1 140px}
 .oc-hint{display:block;font-size:.75rem;margin-top:.15rem}
+.sum-break{display:flex;flex-direction:column;gap:.15rem;margin:.4rem 0 0;font-size:.85rem;opacity:.8;flex-basis:100%}
+.summary{flex-wrap:wrap}
