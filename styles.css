@@ -1919,3 +1919,15 @@ html[data-view=home] .top-home{visibility:hidden}
 .dtab.miss{border-color:#e0625a;border-style:dashed}
 .dtab.on{border-color:var(--mint,#2ad1bd);border-style:solid;background:color-mix(in srgb,var(--mint,#2ad1bd) 16%,transparent)}
 .same-time{margin:0 0 .8rem}
+/* staff page: tabs, day schedule, statistics */
+.st-tabs-sec{padding-bottom:0}
+.st-nav{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem}
+.st-sched .st-bk{grid-template-columns:auto 1fr auto}
+.st-act{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem}
+.st-bk.st-mine{outline:2px solid var(--mint,#2ad1bd);outline-offset:-2px}
+.st-bk.st-past{opacity:.55}
+#stStats h3{margin:1.4rem 0 .6rem}
+.kpi.warn b{color:#e0625a}
+.coach-pay{margin-top:1.6rem}
+.cp-form{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1rem}
+.cp-form>*{flex:1 1 140px}

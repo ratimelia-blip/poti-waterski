@@ -4,9 +4,23 @@ const { auth, db, rpc, equipText, i18n, fmt, todayIso, iso, esc, pad, waLink, ph
 const ui = window.PW.ui;
 const $ = s => document.querySelector(s);
 const t = k => i18n.t(k);
+const X = {
+  ka: { tabMine: 'ჩემი ჯავშნები', tabDay: 'დღის გრაფიკი', tabStats: 'სტატისტიკა', take: 'ავიღებ', give: 'დათმობა', mineLbl: 'შენ', freeLbl: 'მწვრთნელი არ ჰყავს', noCoachLbl: 'მწვრთნელის გარეშე', bookedAt: 'დაჯავშნა', dayEmpty: 'ამ დღეს ჯავშანი არ არის.',
+    sHours: 'ნავარჯიშები', sSess: 'ვარჯიში', sRiders: 'მხედარი', sEarned: 'გამომუშავებული (ხელზე)', sPaid: 'გადახდილი ამ თვეში', sDebt: 'დავალიანება (ჯამში)', sAdv: 'ავანსი (ზედმეტად გადახდილი)', sByRide: 'დისციპლინების მიხედვით', sList: 'ვარჯიშები',
+    sNoRate: 'განაკვეთი ჯერ არ არის მითითებული — თანხები 0-ს აჩვენებს. სთხოვე მფლობელს.', sNone: 'ამ თვეში ჩატარებული ვარჯიში არ არის.', okTake: 'ჯავშანი შენზეა', okGive: 'ჯავშანი დათმე',
+    e_taken: 'უკვე სხვა მწვრთნელს აქვს', e_busy: 'ამ დროს სხვა ჯავშანი გაქვს', e_ride: 'ეს დისციპლინა შენთვის არ არის მითითებული', e_past: 'ვარჯიში უკვე დაიწყო', e_nocoach: 'მომხმარებელმა მწვრთნელის გარეშე აირჩია', e_cust: 'მომხმარებელმა თავად აგირჩია — დათმობა მფლობელის გავლით', h: 'სთ' },
+  en: { tabMine: 'My bookings', tabDay: 'Day schedule', tabStats: 'Statistics', take: 'Take it', give: 'Give back', mineLbl: 'You', freeLbl: 'No coach yet', noCoachLbl: 'No coach wanted', bookedAt: 'Booked', dayEmpty: 'No bookings this day.',
+    sHours: 'Coached', sSess: 'sessions', sRiders: 'riders', sEarned: 'Earned (net)', sPaid: 'Paid this month', sDebt: 'Owed to you (total)', sAdv: 'Advance (overpaid)', sByRide: 'By discipline', sList: 'Sessions',
+    sNoRate: 'Your pay rate isn’t set yet — amounts show 0. Ask the owner.', sNone: 'No sessions this month.', okTake: 'The booking is yours', okGive: 'You gave the booking back',
+    e_taken: 'Another coach already has it', e_busy: 'You have another booking at that time', e_ride: 'This discipline isn’t set for you', e_past: 'It has already started', e_nocoach: 'The customer chose no coach', e_cust: 'The customer chose you — ask the owner to change it', h: 'h' },
+  ru: { tabMine: 'Мои брони', tabDay: 'График дня', tabStats: 'Статистика', take: 'Взять', give: 'Отдать', mineLbl: 'Вы', freeLbl: 'Без тренера', noCoachLbl: 'Тренер не нужен', bookedAt: 'Забронировано', dayEmpty: 'В этот день броней нет.',
+    sHours: 'Проведено', sSess: 'тренировок', sRiders: 'райдеров', sEarned: 'Заработано (на руки)', sPaid: 'Выплачено в этом месяце', sDebt: 'Долг вам (всего)', sAdv: 'Аванс (переплата)', sByRide: 'По дисциплинам', sList: 'Тренировки',
+    sNoRate: 'Ставка ещё не указана — суммы показывают 0. Спросите владельца.', sNone: 'В этом месяце тренировок нет.', okTake: 'Бронь ваша', okGive: 'Вы отдали бронь',
+    e_taken: 'Уже у другого тренера', e_busy: 'У вас другая бронь в это время', e_ride: 'Эта дисциплина вам не назначена', e_past: 'Уже началось', e_nocoach: 'Клиент выбрал без тренера', e_cust: 'Клиент выбрал вас — изменить может владелец', h: 'ч' } };
+['ka', 'en', 'ru'].forEach(l => Object.assign(window.DICT[l], X[l]));
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
-const state = { me: null, kind: null, rows: [], lakes: [], coaches: [], notes: [], range: 'week', lastSeen: null };
+const state = { tab: 'mine', day: null, mon: null, sched: [], stats: null, me: null, kind: null, rows: [], lakes: [], coaches: [], notes: [], range: 'week', lastSeen: null };
 const toMin = q => +q.slice(0, 2) * 60 + +q.slice(3, 5);
 const fromMin = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const addQ = (q, n) => fromMin(toMin(q) + 15 * n);
@@ -27,18 +41,21 @@ function merge(rows) {
 async function start() {
   const p = await ui.init({ staffLink: false, onSignIn: () => start(), onSignOut: () => start() });
   if (!auth.session) return gate(t('staffSignIn'), true);
-  if (!p || (p.role !== 'coach' && p.role !== 'driver')) return gate(t('staffOnly'), false);
-  state.kind = p.role;
   const uid = auth.session.user.id;
+  let kind = p && (p.role === 'coach' || p.role === 'driver') ? p.role : null;
+  if (!kind && p && p.role === 'owner') { const c = await db(`coaches?user_id=eq.${uid}&select=id`).catch(() => []); if (c.length) kind = 'coach'; }   // an owner who also coaches
+  if (!kind) return gate(t('staffOnly'), false);
+  state.kind = kind;
   const [me, lakes, coaches] = await Promise.all([
-    db(`${p.role === 'coach' ? 'coaches' : 'drivers'}?user_id=eq.${uid}&select=id,name,user_id,active`).catch(() => []),
+    db(`${kind === 'coach' ? 'coaches' : 'drivers'}?user_id=eq.${uid}&select=id,name,user_id,active`).catch(() => []),
     db('lakes?select=id,name_ka,name_en,name_ru,active,driver_id&order=sort.asc').catch(() => []),
     db('coaches?select=id,name').catch(() => []),
   ]);
   state.me = me[0] || null; state.lakes = lakes; state.coaches = coaches;
   if (!state.me) return gate(t('staffNotLinked'), false);
   $('#stGate').hidden = true; $('#stBody').hidden = false; $('#bellBtn').hidden = false;
-  $('#stRole').textContent = `🗓 ${t('role_' + p.role)} · Poti Lake Club`;
+  $('#stRole').textContent = `🗓 ${t('role_' + kind)} · Poti Lake Club`;
+  $('#stTabsSec').hidden = kind !== 'coach'; renderTabs();
   $('#stHello').textContent = t('staffHello')(state.me.name);
   await load();
   clearInterval(state.timer); state.timer = setInterval(load, 30000);
@@ -60,6 +77,7 @@ async function load() {
     state.lastSeen = Date.now();
   } catch (e) { if (e.status === 401) { await auth.signOut(); return start(); } }
   render();
+  if (state.tab === 'day') loadDay(); if (state.tab === 'stats' && !state.stats) loadStats();
 }
 // optional system notification while the page is open
 function osNotify(n) {
@@ -122,7 +140,78 @@ $('#stDays').addEventListener('change', async e => {
 });
 $('#stRange').addEventListener('click', e => { const b = e.target.closest('[data-range]'); if (b) { state.range = b.dataset.range; render(); } });
 
-function applyLang(l) { i18n.set(l); i18n.apply(); document.title = `${t('staffPage')} — Poti Lake Club`; ui.refresh(); if (state.me) { $('#stHello').textContent = t('staffHello')(state.me.name); render(); } }
+/* ---------- tabs (coach): my bookings · day schedule · statistics ---------- */
+function renderTabs() {
+  $('#stTabs').innerHTML = ['mine', 'day', 'stats'].map(k => `<button type="button" role="tab" class="chip${state.tab === k ? ' on' : ''}" aria-selected="${state.tab === k}" data-tab="${k}">${esc(t('tab' + k[0].toUpperCase() + k.slice(1)))}</button>`).join('');
+  $('#stPaneMine').hidden = state.tab !== 'mine'; $('#stPaneDay').hidden = state.tab !== 'day'; $('#stPaneStats').hidden = state.tab !== 'stats';
+}
+$('#stTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  state.tab = b.dataset.tab; renderTabs();
+  if (state.tab === 'day') loadDay(); if (state.tab === 'stats') loadStats();
+});
+const hm = d => new Date(d).toLocaleTimeString('en-GB', { timeZone: 'Asia/Tbilisi', hour: '2-digit', minute: '2-digit' });
+const nav = (label, key, canNext = true) => `<button type="button" class="pm-nav" data-${key}="-1" aria-label="‹">‹</button><b class="pm-cur">${esc(label)}</b><button type="button" class="pm-nav" data-${key}="1" aria-label="›" ${canNext ? '' : 'disabled'}>›</button>`;
+
+/* day schedule: every booking of the day (no customer names), who coaches it; a coach can take a free one */
+async function loadDay() {
+  state.day = state.day || todayIso();
+  $('#stDayNav').innerHTML = nav(fmt(state.day, 'long'), 'dstep');
+  try { state.sched = await rpc('coach_day', { d: state.day }); } catch { state.sched = []; }
+  renderDay();
+}
+function renderDay() {
+  const now = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tbilisi' }).slice(0, 16);
+  $('#stSched').innerHTML = state.sched.length ? state.sched.map(b => {
+    const end = addQ(b.start_t, b.quarters), past = `${state.day} ${b.start_t}` <= now, mine = b.coach_id === state.me.id;
+    const who = mine ? `<span class="badge confirmed">🎓 ${esc(t('mineLbl'))}</span>` : b.coach_id ? `<span class="badge">🎓 ${esc(b.coach_name || '')}</span>` : b.no_coach ? `<span class="badge">${esc(t('noCoachLbl'))}</span>` : `<span class="badge new">${esc(t('freeLbl'))}</span>`;
+    const act = past ? '' : mine && b.coach_self ? `<button type="button" class="btn-small ghost" data-give="${b.gid}">${esc(t('give'))}</button>` : !b.coach_id && !b.no_coach ? `<button type="button" class="btn-small" data-take="${b.gid}">${esc(t('take'))}</button>` : '';
+    return `<article class="st-bk${mine ? ' st-mine' : ''}${past ? ' st-past' : ''}">
+      <div class="st-time"><b>${esc(b.start_t)}</b><span>${esc(end)}</span><small>${esc(durText(b.quarters))}</small></div>
+      <div class="st-info"><b>${esc(rideName(b.ride))}</b>${b.lake_id ? ` <span class="lake-chip">${esc(lakeName(b.lake_id))}</span>` : ''}
+        <span>${esc(t('rider')(b.riders))}${b.rider_groups ? ' — ' + esc(groupsText(b.rider_groups)) : ''}</span>
+        <small class="muted">${esc(t('bookedAt'))}: ${esc(fmt(new Date(b.booked_at), 'short'))} ${esc(hm(b.booked_at))}</small></div>
+      <div class="st-act">${who}${act}</div></article>`;
+  }).join('') : `<p class="cm-empty">${esc(t('dayEmpty'))}</p>`;
+}
+document.addEventListener('click', async e => {
+  const st = e.target.closest('[data-dstep]');
+  if (st) { const d = new Date(state.day + 'T12:00:00'); d.setDate(d.getDate() + +st.dataset.dstep); state.day = iso(d); return loadDay(); }
+  const ms = e.target.closest('[data-mstep]');
+  if (ms && !ms.disabled) { const m = new Date(state.mon + 'T12:00:00'); m.setDate(1); m.setMonth(m.getMonth() + +ms.dataset.mstep); state.mon = iso(m); return loadStats(); }
+  const b = e.target.closest('[data-take],[data-give]'); if (!b) return;
+  const take = 'take' in b.dataset; b.disabled = true;
+  try { await rpc('coach_claim', { g: take ? b.dataset.take : b.dataset.give, take }); ui.toast(t(take ? 'okTake' : 'okGive'), 'ok'); state.stats = null; }
+  catch (x) { ui.toast(t({ PW022: 'e_taken', PW001: 'e_busy', PW024: 'e_ride', PW021: 'e_past', PW023: 'e_nocoach', PW025: 'e_cust' }[x.code] || 'errNet'), 'err'); }
+  loadDay(); load();
+});
+
+/* statistics: own month (hours, by discipline, money) — the database counts only this coach's confirmed past bookings */
+async function loadStats() {
+  const m0 = todayIso().slice(0, 8) + '01'; state.mon = state.mon || m0;
+  $('#stMonNav').innerHTML = nav(fmt(state.mon, 'month'), 'mstep', state.mon < m0);
+  try { state.stats = await rpc('my_coach_stats', { p_month: state.mon }); } catch { state.stats = null; }
+  renderStats();
+}
+function renderStats() {
+  const s = state.stats, box = $('#stStats'); if (!s) { box.innerHTML = `<p class="cm-empty">${esc(t('errNet'))}</p>`; return; }
+  const money = v => '₾' + (+v || 0).toLocaleString('ka-GE', { maximumFractionDigits: 2 });
+  const m = s.month || {}, tot = s.total || {}, list = s.list || [], hrs = v => `${(+v || 0).toLocaleString('ka-GE')} ${t('h')}`;
+  const by = {}; list.forEach(x => { const r = by[x.ride] = by[x.ride] || { mins: 0, n: 0 }; r.mins += x.mins; r.n++; });
+  const debt = +tot.debt || 0;
+  box.innerHTML = `${s.rate_set ? '' : `<p class="st-need">${esc(t('sNoRate'))}</p>`}
+    <div class="st-kpis">
+      <div class="kpi"><small>${esc(t('sHours'))}</small><b>${esc(hrs(m.hours))}</b><small>${esc(`${m.sessions || 0} ${t('sSess')} · ${m.riders || 0} ${t('sRiders')}`)}</small></div>
+      <div class="kpi"><small>${esc(t('sEarned'))}</small><b>${esc(money(m.net))}</b></div>
+      <div class="kpi"><small>${esc(t('sPaid'))}</small><b>${esc(money(m.paid))}</b></div>
+      <div class="kpi${debt > 0 ? ' warn' : ''}"><small>${esc(t(debt < 0 ? 'sAdv' : 'sDebt'))}</small><b>${esc(money(Math.abs(debt)))}</b></div>
+    </div>
+    ${list.length ? `<h3>${esc(t('sByRide'))}</h3><div class="tbl-wrap"><table class="sg-table"><tbody>${Object.entries(by).sort((a, b) => b[1].mins - a[1].mins).map(([r, v]) => `<tr><td><b>${esc(rideName(r))}</b></td><td>${esc(hrs(v.mins / 60))}</td><td>${v.n} ${esc(t('sSess'))}</td></tr>`).join('')}</tbody></table></div>
+    <h3>${esc(t('sList'))}</h3><div class="tbl-wrap"><table class="sg-table"><tbody>${list.map(x => `<tr><td>${esc(fmt(x.date, 'short'))}</td><td>${esc(x.from)}–${esc(addQ(x.from, x.mins / 15))}</td><td>${esc(rideName(x.ride))}</td><td>${esc(t('rider')(x.riders))}</td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="cm-empty">${esc(t('sNone'))}</p>`}`;
+}
+
+function applyLang(l) { i18n.set(l); i18n.apply(); document.title = `${t('staffPage')} — Poti Lake Club`; ui.refresh(); if (state.me) { $('#stHello').textContent = t('staffHello')(state.me.name); render(); renderTabs(); if (state.tab === 'day') loadDay(); if (state.tab === 'stats') loadStats(); } }
 $('.lang').addEventListener('click', e => { const l = e.target.dataset.lang; if (l) applyLang(l); });
 const yr = $('#yr'); if (yr) yr.textContent = new Date().getFullYear();
 i18n.set(i18n.lang); i18n.apply(); document.title = `${t('staffPage')} — Poti Lake Club`;

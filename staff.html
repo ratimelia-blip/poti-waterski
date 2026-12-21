@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&family=Noto+Sans+Display:wght@400;600;700;800&family=Noto+Sans+Georgian:wght@400;600;700;900&display=swap" rel="stylesheet">
   <meta name="color-scheme" content="light dark">
   <script src="theme.js?v=20261126p"></script>
-  <link rel="stylesheet" href="styles.css?v=20261220a">
+  <link rel="stylesheet" href="styles.css?v=20261221a">
   <link rel="stylesheet" href="community.css?v=20261126p">
 <script>document.documentElement.classList.add("boot");setTimeout(function(){document.documentElement.classList.remove("boot")},3000)</script>
 <style>html.boot body{visibility:hidden}</style>
@@ -51,6 +51,8 @@
   </section>
 
   <div id="stBody" hidden>
+    <section class="cm-sec st-tabs-sec" id="stTabsSec" hidden><div class="chips st-tabs" id="stTabs" role="tablist"></div></section>
+    <div id="stPaneMine">
     <section class="cm-sec">
       <div class="st-kpis" id="stKpis"></div>
     </section>
@@ -58,6 +60,15 @@
       <div class="cm-tools"><p class="st-need" id="stNeed" hidden></p>
     <div class="chips" id="stRange" role="group"></div></div>
       <div class="st-days" id="stDays" aria-live="polite"></div>
+    </section>
+    </div>
+    <section class="cm-sec" id="stPaneDay" hidden>
+      <div class="st-nav" id="stDayNav"></div>
+      <div class="st-sched" id="stSched" aria-live="polite"></div>
+    </section>
+    <section class="cm-sec" id="stPaneStats" hidden>
+      <div class="st-nav" id="stMonNav"></div>
+      <div id="stStats" aria-live="polite"></div>
     </section>
   </div>
 </main>
@@ -129,7 +140,7 @@
 <script src="lib.js?v=20261126p"></script>
 <script src="auth-ui.js?v=20261126p"></script>
 <script src="community.js?v=20261126p"></script>
-<script src="staff.js?v=20261126p"></script>
+<script src="staff.js?v=20261221a"></script>
 <script>document.addEventListener("DOMContentLoaded",function(){requestAnimationFrame(function(){document.documentElement.classList.remove("boot")})})</script>
 </body>
 </html>

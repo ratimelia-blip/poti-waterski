@@ -222,7 +222,36 @@ function renderCalc() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-emstep]'); if (b && !b.disabled) { em.month = Math.max(0, Math.min(36, em.month + +b.dataset.emstep)); renderCalc(); } });
 
-function render() { renderList(); renderCalc(); if (!form.hidden) { preview(); } }
+/* ---------- payments to coaches (the coach sees them and the remaining debt on the staff page) ---------- */
+const PX = { ka: ['მწვრთნელის გადახდა', 'მწვრთნელი', 'თანხა ₾', 'თარიღი', 'შენიშვნა', 'ჩაწერა', 'ჩაწერილია', 'წაშლა', 'გადახდები ჯერ არ არის'],
+  en: ['Coach payments', 'Coach', 'Amount ₾', 'Date', 'Note', 'Record', 'Recorded', 'Delete', 'No payments yet'],
+  ru: ['Выплаты тренерам', 'Тренер', 'Сумма ₾', 'Дата', 'Заметка', 'Записать', 'Записано', 'Удалить', 'Выплат пока нет'] };
+const px = i => (PX[i18n.lang] || PX.en)[i];
+let payouts = null;
+async function loadPayouts() { try { payouts = await db('coach_payouts?select=*&order=paid_on.desc,created_at.desc&limit=50'); } catch { payouts = []; } renderPayouts(); }
+function renderPayouts() {
+  const calc = $('#emCalc'), st = S(); if (!calc || !st) return;
+  let box = $('#coachPay'); if (!box) { box = document.createElement('div'); box.id = 'coachPay'; box.className = 'coach-pay'; calc.after(box); }
+  if (payouts === null) { loadPayouts(); return; }
+  const coaches = st.coaches || [], cn = id => (coaches.find(c => c.id === id) || {}).name || '—';
+  box.innerHTML = `<h3>${esc(px(0))}</h3><form class="cp-form" id="cpForm"><select name="coach" required>${coaches.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+    <input name="amount" type="number" step="0.01" min="0.01" placeholder="${esc(px(2))}" required><input name="paid_on" type="date" value="${todayIso()}" required><input name="note" placeholder="${esc(px(4))}"><button class="btn-small" type="submit">${esc(px(5))}</button></form>
+    ${payouts.length ? `<div class="tbl-wrap"><table class="sg-table"><tbody>${payouts.map(x => `<tr><td>${esc(fmt(x.paid_on, 'short'))}</td><td><b>${esc(cn(x.coach_id))}</b></td><td>₾${(+x.amount).toLocaleString('ka-GE')}</td><td class="muted">${esc(x.note || '')}</td><td><button type="button" class="btn-link" data-cpdel="${x.id}">${esc(px(7))}</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">${esc(px(8))}</p>`}`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'cpForm') return; e.preventDefault();
+  const f = e.target, amount = Math.round(+f.amount.value * 100) / 100; if (!(amount > 0)) return;
+  try { await db('coach_payouts', { method: 'POST', body: { coach_id: f.coach.value, amount, paid_on: f.paid_on.value, note: f.note.value.trim() || null }, prefer: 'return=minimal' }); ui.toast(px(6), 'ok'); }
+  catch { ui.toast(t('errNet'), 'bad'); }
+  loadPayouts();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cpdel]'); if (!b || !confirm(px(7) + '?')) return;
+  try { await db(`coach_payouts?id=eq.${b.dataset.cpdel}`, { method: 'DELETE', prefer: 'return=minimal' }); } catch { ui.toast(t('errNet'), 'bad'); }
+  loadPayouts();
+});
+
+function render() { renderList(); renderCalc(); renderPayouts(); if (!form.hidden) { preview(); } }
 
 // hook into the owner page's render cycle; employees load once and after each change
 const prev = window.ownerExtra && window.ownerExtra.render;
