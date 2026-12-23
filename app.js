@@ -596,7 +596,7 @@ function renderCoaches() {
   box.innerHTML = card(null, t('noCoach'), t('noCoachSub'), '', false) +
     list.map(c => card(c.id, c.name, [+c.price > 0 ? `+₾${money(+c.price)} ${t('perHour')}` : '', c.bio].filter(Boolean).join(' · '), c.photo_url, false)).join('') +
     busy.map(c => {   // busy at this time: show when this coach is free the same day (where the lake fits too); a tap moves the booking there
-      const starts = quarters(state.day).filter(q => q !== state.time && startOk(state.day, q) && !coachBusyAt(c.id, q)).slice(0, 8);
+      const starts = quarters(state.day).filter(q => /:(00|30)$/.test(q) && q !== state.time && startOk(state.day, q) && !coachBusyAt(c.id, q)).slice(0, 12);   // on the hour and half hour, spread over the day
       return `<div class="coach coach-busy"><span class="ph">${c.photo_url ? `<img src="${esc(c.photo_url)}" alt="" loading="lazy">` : esc(c.name.slice(0, 1))}</span>
         <span class="cn"><b>${esc(c.name)}</b><small class="busy">${esc(t('coachBusyAt')(state.time))}</small>
         ${starts.length ? `<small class="cb-hint">${esc(t('coachFreeAt')(durText(state.dur)))}</small><span class="cb-times">${starts.map(q => `<button type="button" class="cb-time" data-cid="${c.id}" data-ctime="${q}">${q}</button>`).join('')}</span>` : `<small>${esc(t('coachNoFree'))}</small>`}</span></div>`;
