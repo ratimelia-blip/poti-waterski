@@ -14,6 +14,7 @@ try { i = +sessionStorage.getItem('pw.step') || 0; if (!(window.bookingState || 
 const steps = () => [...form.querySelectorAll('fieldset.step')].filter(f => !f.hidden);
 const S = () => window.bookingState || {};
 
+window.wizRepaint = () => paint(false);
 function paint(scroll) {
   const list = steps(); i = Math.max(0, Math.min(i, list.length - 1));
   const last = i === list.length - 1;

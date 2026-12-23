@@ -4,9 +4,9 @@ const { auth, db, rpc, fn, equipName, equipInfo, equipText, i18n, fmt, iso, from
 const C = window.CONFIG, RIDES = window.RIDES, ui = window.PW.ui;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = k => i18n.t(k);
-Object.assign(window.DICT.ka, { sCoach: 'აირჩიე მწვრთნელი', lkTap: 'დააჭირე ასარჩევად', lkSel: '✓ არჩეულია', pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
-Object.assign(window.DICT.en, { sCoach: 'Choose your coach', lkTap: 'Tap to choose', lkSel: '✓ Selected', pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
-Object.assign(window.DICT.ru, { sCoach: 'Выбери тренера', lkTap: 'Нажмите, чтобы выбрать', lkSel: '✓ Выбрано', pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
+Object.assign(window.DICT.ka, { coachBusyAt: h => `დაკავებულია ${h}-ზე`, coachFreeAt: d => `ამ დღეს თავისუფალია (${d}) — დააჭირე დროს, რომ გადაიტანო:`, coachNoFree: 'ამ დღეს თავისუფალი დრო არ აქვს', sCoach: 'აირჩიე მწვრთნელი', lkTap: 'დააჭირე ასარჩევად', lkSel: '✓ არჩეულია', pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
+Object.assign(window.DICT.en, { coachBusyAt: h => `Busy at ${h}`, coachFreeAt: d => `Free this day for ${d} — tap a time to switch to it:`, coachNoFree: 'No free time this day', sCoach: 'Choose your coach', lkTap: 'Tap to choose', lkSel: '✓ Selected', pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
+Object.assign(window.DICT.ru, { coachBusyAt: h => `Занят в ${h}`, coachFreeAt: d => `Свободен в этот день (${d}) — нажмите время, чтобы перенести:`, coachNoFree: 'В этот день свободного времени нет', sCoach: 'Выбери тренера', lkTap: 'Нажмите, чтобы выбрать', lkSel: '✓ Выбрано', pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
 const state = {
@@ -558,6 +558,7 @@ $('#dur').addEventListener('click', e => {
 
 /* ---------- coaches ---------- */
 const coachFits = c => c && (!c.rides || !c.rides.length || c.rides.includes(state.ride.id));
+const coachBusyAt = (id, q) => state.day && rangeOf(q).some(h => (((state.load[state.day] || {})[h] || {}).coaches || []).includes(id) || otherCoach(state.day, h).includes(id));
 const coachBusy = id => state.day && state.time && rangeOf(state.time).some(h => (((state.load[state.day] || {})[h] || {}).coaches || []).includes(id) || otherCoach(state.day, h).includes(id));
 /* beginners (never tried / can get up) are given a coach by the club; intermediate and above choose one — or ride without */
 // beginners (level 0-1) get a coach from the club; intermediate/advanced riders may choose one; only advanced (pro) riders choose the boat
@@ -572,7 +573,7 @@ function placeCoach() {
   if (!own && pick.nextElementSibling !== home) home.before(pick);
   const was = $('#coachStep').hidden; $('#coachStep').hidden = !own;
   try { $('#coachWhen').textContent = own && state.day && state.time ? summaryWhen() : ''; } catch { /* first paint, before the helpers below exist */ }
-  if (was !== !own) numberSteps();
+  if (was !== !own) { numberSteps(); if (window.wizRepaint) window.wizRepaint(); }   // the step counter ("of 5" / "of 6") updates at once
 }
 function renderCoaches() {
   placeCoach();
@@ -585,15 +586,21 @@ function renderCoaches() {
   note.hidden = !ready;
   if (allBeginners()) { state.coach = null; box.hidden = true; $('#coachPick').hidden = !(ready && state.coaches.length); return; }
   // shown after the hour is chosen, and only the coaches who are free then
-  const list = ready ? state.coaches.filter(coachFits).filter(c => !coachBusy(c.id)) : [];
+  const fit = ready ? state.coaches.filter(coachFits) : [], list = fit.filter(c => !coachBusy(c.id)), busy = fit.filter(c => coachBusy(c.id));
   if (state.loaded && state.coach && !list.some(c => c.id === state.coach)) { state.coach = null; state.coachPicked = false; }   // not before the club data has loaded (a restored choice would be lost)
-  box.hidden = !list.length; $('#coachPick').hidden = !(ready && (list.length || needsCoach()));
-  if (!list.length) return;
+  box.hidden = !list.length && !busy.length; $('#coachPick').hidden = !(ready && (list.length || busy.length || needsCoach()));
+  if (!list.length && !busy.length) return;
   const card = (id, name, sub, photo, busy) => `<button type="button" class="coach${id ? '' : ' none'}" role="radio" aria-checked="${state.coachPicked && (state.coach || null) === id}" data-coach="${id || ''}" ${busy ? 'disabled' : ''}>
       <span class="ph">${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : id ? esc(name.slice(0, 1)) : '–'}</span>
       <span class="cn"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${busy ? `<small class="busy">${esc(t('coachBusy'))}</small>` : ''}</span><span class="rd" aria-hidden="true"></span></button>`;
   box.innerHTML = card(null, t('noCoach'), t('noCoachSub'), '', false) +
-    list.map(c => card(c.id, c.name, [+c.price > 0 ? `+₾${money(+c.price)} ${t('perHour')}` : '', c.bio].filter(Boolean).join(' · '), c.photo_url, coachBusy(c.id))).join('');
+    list.map(c => card(c.id, c.name, [+c.price > 0 ? `+₾${money(+c.price)} ${t('perHour')}` : '', c.bio].filter(Boolean).join(' · '), c.photo_url, false)).join('') +
+    busy.map(c => {   // busy at this time: show when this coach is free the same day (where the lake fits too); a tap moves the booking there
+      const starts = quarters(state.day).filter(q => q !== state.time && startOk(state.day, q) && !coachBusyAt(c.id, q)).slice(0, 8);
+      return `<div class="coach coach-busy"><span class="ph">${c.photo_url ? `<img src="${esc(c.photo_url)}" alt="" loading="lazy">` : esc(c.name.slice(0, 1))}</span>
+        <span class="cn"><b>${esc(c.name)}</b><small class="busy">${esc(t('coachBusyAt')(state.time))}</small>
+        ${starts.length ? `<small class="cb-hint">${esc(t('coachFreeAt')(durText(state.dur)))}</small><span class="cb-times">${starts.map(q => `<button type="button" class="cb-time" data-cid="${c.id}" data-ctime="${q}">${q}</button>`).join('')}</span>` : `<small>${esc(t('coachNoFree'))}</small>`}</span></div>`;
+    }).join('');
 }
 const boatBusy = id => state.day && state.time && rangeOf(state.time).some(h => (((state.boatLoad[state.day] || {})[h]) || []).includes(id));
 function renderBoats() {
@@ -612,6 +619,8 @@ $('#boats').addEventListener('click', e => {
   state.boat = b.dataset.boat || null; renderBoats(); update();
 });
 $('#coaches').addEventListener('click', e => {
+  const tm = e.target.closest('[data-ctime]');
+  if (tm) { state.time = tm.dataset.ctime; state.coach = tm.dataset.cid; state.coachPicked = true; renderSlots(); renderCoaches(); renderPassUse(); update(); return; }
   const b = e.target.closest('.coach'); if (!b || b.disabled) return;
   state.coach = b.dataset.coach || null; state.coachPicked = true; renderCoaches(); update();
 });
