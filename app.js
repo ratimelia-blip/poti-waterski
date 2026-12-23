@@ -4,9 +4,9 @@ const { auth, db, rpc, fn, equipName, equipInfo, equipText, i18n, fmt, iso, from
 const C = window.CONFIG, RIDES = window.RIDES, ui = window.PW.ui;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = k => i18n.t(k);
-Object.assign(window.DICT.ka, { pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
-Object.assign(window.DICT.en, { pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
-Object.assign(window.DICT.ru, { pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
+Object.assign(window.DICT.ka, { lkTap: 'დააჭირე ასარჩევად', lkSel: '✓ არჩეულია', pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
+Object.assign(window.DICT.en, { lkTap: 'Tap to choose', lkSel: '✓ Selected', pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
+Object.assign(window.DICT.ru, { lkTap: 'Нажмите, чтобы выбрать', lkSel: '✓ Выбрано', pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
 const state = {
@@ -422,10 +422,13 @@ function renderLakePick() {
     const [l1, l2] = [...all].sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100));
     const two = state.riders >= 2 && l1.active && l2.active, hint = $('#lakeHint');
     hint.hidden = !two; hint.textContent = !two ? '' : multi() ? t('lakeBothOn') : t('lakeBothHint');
-    const zone = (l, side) => l.active
-      ? `<button type="button" class="lm-zone ${side}${multi() && state.lake === l.id ? ' is-open' : ''}" role="${two ? 'checkbox' : 'radio'}" aria-checked="${multi() ? state.legs.some(L => L.lake === l.id) : state.lake === l.id}" data-lk="${l.id}" aria-label="${esc(lakeName(l))}"><span class="lm-name">${esc(lakeName(l))}</span>${tick}</button>`
-      : `<div class="lm-zone ${side} is-closed" aria-label="${esc(lakeName(l))}: ${esc(t('lakeClosedLbl'))}"><span class="lm-closed"><b>🔒 ${esc(lakeName(l))} · ${esc(t('lakeClosedLbl'))}</b>${l.closed_reason ? `<small>${esc(l.closed_reason)}</small>` : ''}</span></div>`;
-    $('#lakeOpts').innerHTML = `<div class="lake-map${state.lake ? ' has-pick' : ''}"><img src="img/lakes-map.jpg" alt="" loading="lazy" width="1520" height="416">${zone(l2, 'left')}${zone(l1, 'right')}</div>${any}`;
+    // the whole lake on one photo, split in two halves (Lake 2 left, Lake 1 right); each half: a circle, its name and "tap to choose" / "selected"
+    const zone = (l, side) => {
+      if (!l.active) return `<div class="lp ${side} is-closed" aria-label="${esc(lakeName(l))}: ${esc(t('lakeClosedLbl'))}"><span class="lp-img"></span><span class="lp-cap"><b>🔒 ${esc(lakeName(l))}</b><small>${esc(l.closed_reason || t('lakeClosedLbl'))}</small></span></div>`;
+      const on = multi() ? state.legs.some(L => L.lake === l.id) : state.lake === l.id;
+      return `<button type="button" class="lp ${side}${multi() && state.lake === l.id ? ' is-open' : ''}" role="${two ? 'checkbox' : 'radio'}" aria-checked="${on}" data-lk="${l.id}"><span class="lp-img"><span class="lp-dot" aria-hidden="true"></span></span><span class="lp-cap"><b>${esc(lakeName(l))}</b><small>${esc(t(on ? 'lkSel' : 'lkTap'))}</small></span></button>`;
+    };
+    $('#lakeOpts').innerHTML = `<div class="lake-pair${state.lake || multi() ? ' has-pick' : ''}">${zone(l2, 'left')}${zone(l1, 'right')}</div>${any}`;
     $('#lakeOpts').classList.add('as-map');
     return;
   }

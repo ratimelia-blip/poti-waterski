@@ -1943,3 +1943,22 @@ html[data-view=home] .top-home{visibility:hidden}
 .bc-table td small{white-space:nowrap}
 .top-nav.owner-back{display:flex!important;margin-left:0}
 .rg select.unset{border-color:#e0625a;color:inherit}
+/* two lakes: one photo of the whole lake split in two halves, each with a circle, its name and a hint */
+.lake-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:18px;overflow:hidden;background:var(--navy);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--mint) 45%,transparent)}
+.lp{position:relative;display:flex;flex-direction:column;padding:0;margin:0;border:3px solid transparent;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.lp.left{border-radius:18px 0 0 18px}.lp.right{border-radius:0 18px 18px 0}
+.lp.left+.lp.right{box-shadow:-1.5px 0 0 rgba(255,255,255,.5)}
+.lp-img{position:relative;display:block;width:100%;aspect-ratio:760/416;background:url(img/lakes-map.jpg) no-repeat;background-size:200% 100%}
+.lp.left .lp-img{background-position:0 0}.lp.right .lp-img{background-position:100% 0}
+.lp-cap{display:flex;flex-direction:column;gap:1px;padding:.55rem .7rem}
+.lp-cap b{font-size:1.05rem}.lp-cap small{font-size:.78rem;opacity:.85}
+.lp-dot{position:absolute;top:8px;width:26px;height:26px;border-radius:50%;border:2.5px solid #fff;background:rgba(15,31,34,.5);display:grid;place-items:center}
+.lp.left .lp-dot{left:8px}.lp.right .lp-dot{right:8px}
+.lp[aria-checked=true]{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 12%,transparent)}
+.lp[aria-checked=true] .lp-dot{border-color:var(--sun);background:var(--sun)}
+.lp[aria-checked=true] .lp-dot::after{content:"";width:6px;height:11px;border:solid #0f1f22;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.lp[aria-checked=true] .lp-cap small{color:var(--sun);opacity:1;font-weight:700}
+.lake-pair.has-pick .lp[aria-checked=false] .lp-img{filter:brightness(.7)}
+.lp.is-open{box-shadow:inset 0 0 0 2px #fff}
+.lp:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.lp.is-closed{cursor:not-allowed}.lp.is-closed .lp-img{filter:grayscale(1) brightness(.45)}
