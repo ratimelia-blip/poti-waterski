@@ -1963,3 +1963,4 @@ html[data-view=home] .top-home{visibility:hidden}
 .lp:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
 .lp.is-closed{cursor:not-allowed}.lp.is-closed .lp-img{filter:grayscale(1) brightness(.45)}
 .lk-any[aria-checked=false]::after{content:"";position:absolute;right:14px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:2.5px solid currentColor;opacity:.7}
+.coach-when{margin:0 0 .8rem;font-weight:600}

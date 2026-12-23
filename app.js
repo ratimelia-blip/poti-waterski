@@ -4,9 +4,9 @@ const { auth, db, rpc, fn, equipName, equipInfo, equipText, i18n, fmt, iso, from
 const C = window.CONFIG, RIDES = window.RIDES, ui = window.PW.ui;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = k => i18n.t(k);
-Object.assign(window.DICT.ka, { lkTap: 'დააჭირე ასარჩევად', lkSel: '✓ არჩეულია', pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
-Object.assign(window.DICT.en, { lkTap: 'Tap to choose', lkSel: '✓ Selected', pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
-Object.assign(window.DICT.ru, { lkTap: 'Нажмите, чтобы выбрать', lkSel: '✓ Выбрано', pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
+Object.assign(window.DICT.ka, { sCoach: 'აირჩიე მწვრთნელი', lkTap: 'დააჭირე ასარჩევად', lkSel: '✓ არჩეულია', pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
+Object.assign(window.DICT.en, { sCoach: 'Choose your coach', lkTap: 'Tap to choose', lkSel: '✓ Selected', pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
+Object.assign(window.DICT.ru, { sCoach: 'Выбери тренера', lkTap: 'Нажмите, чтобы выбрать', lkSel: '✓ Выбрано', pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
 const state = {
@@ -564,7 +564,18 @@ const coachBusy = id => state.day && state.time && rangeOf(state.time).some(h =>
 const needsCoach = () => activeGroups().some(g => g.l <= 1);
 const allBeginners = () => activeGroups().length > 0 && activeGroups().every(g => g.l <= 1);
 const allPro = () => !multi() && state.groups.length > 0 && state.groups.every(g => g.l >= 3);   // the boat is chosen only for a one-lake booking
+// the coach list moves to its own step for one-lake bookings with a non-beginner; two lakes or all beginners: it stays under the hours
+const coachOwnStep = () => !multi() && !allBeginners() && state.coaches.length > 0;
+function placeCoach() {
+  const pick = $('#coachPick'), own = coachOwnStep(), slot = $('#coachSlot'), home = $('#boatPick');
+  if (own && pick.parentNode !== slot) slot.append(pick);
+  if (!own && pick.nextElementSibling !== home) home.before(pick);
+  const was = $('#coachStep').hidden; $('#coachStep').hidden = !own;
+  try { $('#coachWhen').textContent = own && state.day && state.time ? summaryWhen() : ''; } catch { /* first paint, before the helpers below exist */ }
+  if (was !== !own) numberSteps();
+}
 function renderCoaches() {
+  placeCoach();
   renderBoats();
   const ready = state.day && state.time, box = $('#coaches'), note = $('#coachNote');
   const bf = +state.settings.beginner_coach_fee || 0;
