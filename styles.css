@@ -1942,3 +1942,4 @@ html[data-view=home] .top-home{visibility:hidden}
 .bc-note{display:block;font-size:.75rem}
 .bc-table td small{white-space:nowrap}
 .top-nav.owner-back{display:flex!important;margin-left:0}
+.rg select.unset{border-color:#e0625a;color:inherit}

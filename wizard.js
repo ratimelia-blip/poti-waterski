@@ -35,6 +35,7 @@ function blocker(jump) {   // jump: open the lake that still needs a choice (onl
   const f = steps()[i]; if (!f) return '';
   if (f.querySelector('#rides') && !S().picked) return t('errRide');
   if (f.querySelector('#rgroups') && !(S().groups || []).length) return t('errRiders');
+  if (f.querySelector('#rgroups') && (S().groups || []).some(g => g.l == null)) return t('errLevel');
   if (f.querySelector('#calGrid') && !S().day) return t('errDay');
   if (f.querySelector('#slots') && S().legsMissing) { const m = S().legsMissing(); if (m) { if (jump) S().showLeg(m.i); return m.msg; } }
   if (f.querySelector('#dur') && !S().dur) return t('errDur');

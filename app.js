@@ -4,15 +4,15 @@ const { auth, db, rpc, fn, equipName, equipInfo, equipText, i18n, fmt, iso, from
 const C = window.CONFIG, RIDES = window.RIDES, ui = window.PW.ui;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const t = k => i18n.t(k);
-Object.assign(window.DICT.ka, { brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
-Object.assign(window.DICT.en, { brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
-Object.assign(window.DICT.ru, { brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
+Object.assign(window.DICT.ka, { pickLevel: '— აირჩიე დონე —', errLevel: 'აირჩიე თითოეული მხედრის დონე', brkDays: 'დღე', brkGear: 'აღჭურვილობა', brkCoach: 'მწვრთნელი', daysPicked: n => `არჩეულია ${n} დღე · დღის მოსახსნელად ისევ დააჭირე`, sameTime: 'ყველა დღეს იგივე დრო', maxDays: 'ერთ ჯავშანში მაქსიმუმ 10 დღე', sameTimeMiss: 'ეს დრო ზოგ დღეს დაკავებულია — წითელ დღეებზე სხვა დრო აირჩიე' });
+Object.assign(window.DICT.en, { pickLevel: '— Choose level —', errLevel: 'Choose the level for every rider', brkDays: 'days', brkGear: 'Gear', brkCoach: 'Coach', daysPicked: n => `${n} days selected · tap a day again to remove it`, sameTime: 'Same time every day', maxDays: 'Up to 10 days in one booking', sameTimeMiss: 'That time is taken on some days — pick another time on the red ones' });
+Object.assign(window.DICT.ru, { pickLevel: '— Выберите уровень —', errLevel: 'Выберите уровень для каждого райдера', brkDays: 'дн.', brkGear: 'Снаряжение', brkCoach: 'Тренер', daysPicked: n => `Выбрано дней: ${n} · нажмите на день ещё раз, чтобы убрать`, sameTime: 'То же время во все дни', maxDays: 'Не больше 10 дней в одной брони', sameTimeMiss: 'Это время занято в некоторые дни — выберите другое в красных' });
 i18n.init(window.DICT, ['ka', 'en', 'ru']);
 
 const state = {
   ride: RIDES[0], picked: false, month: null, day: null, time: null, dur: 0, riders: 1, load: {}, lakeLoad: {}, boatLoad: {}, boat: null, wx: null, mine: [], myPasses: [], myReviews: new Set(),
   busyMonth: false, offers: [], offer: null, prices: {}, boats: 1, allBoats: [], coaches: [], coach: null, plans: [], pass: null, reviews: [],
-  lakes: [], photos: [], lake: null, settings: { beginner_coach_fee: 0, cancel_hours: C.cancelHours ?? 1, late_cancel_fee_pct: 10, min_lead_minutes: 60 }, payMethod: 'card', groups: [{ l: 1, n: 1 }], equip: 'own', gear: [], eqSel: {},
+  lakes: [], photos: [], lake: null, settings: { beginner_coach_fee: 0, cancel_hours: C.cancelHours ?? 1, late_cancel_fee_pct: 10, min_lead_minutes: 60 }, payMethod: 'card', groups: [{ l: null, n: 1 }], equip: 'own', gear: [], eqSel: {},
 };
 const money = v => (Math.round(v * 100) / 100).toLocaleString(i18n.lang === 'en' ? 'en-GB' : 'ka-GE', { maximumFractionDigits: 2 });
 const toast = (msg, kind = '') => { const el = $('#toast'); el.textContent = msg; el.className = 'toast ' + kind; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 5000); };
@@ -609,7 +609,7 @@ function renderGroups() {
   state.riders = ridersTotal();
   const lv = t('levels');
   $('#rgroups').innerHTML = state.groups.map((g, i) => `<div class="rg" data-gi="${i}">
-      <select data-gl="${i}" aria-label="${esc(t('levelLabel'))}">${lv.map((x, k) => `<option value="${k}" ${g.l === k ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      <select data-gl="${i}" aria-label="${esc(t('levelLabel'))}" class="${g.l == null ? 'unset' : ''}">${g.l == null ? `<option value="" selected disabled>${esc(t('pickLevel'))}</option>` : ''}${lv.map((x, k) => `<option value="${k}" ${g.l === k ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
       <div class="stepper sm"><button type="button" data-gn="-1" data-i="${i}" aria-label="−" ${g.n <= 1 ? 'disabled' : ''}>−</button><output>${g.n}</output><button type="button" data-gn="1" data-i="${i}" aria-label="+" ${state.riders >= MAX_R ? 'disabled' : ''}>+</button></div>
       ${state.groups.length >= 1 ? `<button type="button" class="rg-x" data-gx="${i}" aria-label="${esc(t('remove'))}">×</button>` : '<span></span>'}
     </div>`).join('');
@@ -617,7 +617,7 @@ function renderGroups() {
   $('#rNeed').hidden = state.riders > 0;   // nobody added yet: small red note, and the next step stays locked
   $('#addRider').disabled = state.riders >= MAX_R || state.groups.length >= 4;
 }
-$('#rgroups').addEventListener('change', e => { const i = e.target.dataset.gl; if (i == null) return; state.groups[+i].l = +e.target.value; update(); });
+$('#rgroups').addEventListener('change', e => { const i = e.target.dataset.gl; if (i == null) return; state.groups[+i].l = +e.target.value; renderGroups(); ridersChanged(); update(); });
 $('#rgroups').addEventListener('click', e => {
   const n = e.target.closest('[data-gn]'), x = e.target.closest('[data-gx]');
   if (n) { const g = state.groups[+n.dataset.i]; g.n = Math.max(1, Math.min(MAX_R - (ridersTotal() - g.n), g.n + +n.dataset.gn)); }
@@ -627,8 +627,7 @@ $('#rgroups').addEventListener('click', e => {
 });
 $('#addRider').addEventListener('click', () => {
   if (ridersTotal() >= MAX_R) return;
-  const used = state.groups.map(g => g.l), l = [0, 1, 2, 3].find(k => !used.includes(k)) ?? 0;
-  state.groups.push({ l, n: 1 }); renderGroups(); renderEquip(); ridersChanged(); update();
+  state.groups.push({ l: null, n: 1 }); renderGroups(); renderEquip(); ridersChanged(); update();
 });
 function ridersChanged() { if (multi()) { if (state.riders < 2) endMulti(state.leg); else splitRiders(); } renderLakePick(); renderLegs(); fitDur(); renderDur(); renderCalendar(); renderSlots(); renderCoaches(); renderPassUse(); }
 const groupsText = (gr, sep = ', ') => (gr || []).map(g => `${g.n} × ${t('levels')[g.l] || ''}`).join(sep);
@@ -713,6 +712,7 @@ function askConfirm() {
   const err = $('#formError');
   if (!state.picked) return submit();
   if (!state.groups.length) return err.textContent = t('errRiders');
+  if (state.groups.some(g => g.l == null)) return err.textContent = t('errLevel');
   if (!state.day) return err.textContent = t('errDay');
   { const m = legsMissing(); if (m) { state.showLeg(m.i); return err.textContent = m.msg; } }
   if (!state.dur) return err.textContent = t('errDur');
@@ -827,7 +827,7 @@ $('#payBtn').addEventListener('click', e => startPay('booking', e.target.dataset
 $('#again').addEventListener('click', () => {
   const keep = { name: form.name.value, phone: form.phone.value };
   form.reset(); form.name.value = keep.name; form.phone.value = keep.phone;
-  Object.assign(state, { ride: RIDES[0], day: null, time: null, dur: 0, lake: null, riders: 1, groups: [{ l: 1, n: 1 }], legs: null, leg: 0, mdays: null, md: 0, equip: 'own', eqSel: {}, last: null, offer: null, coach: null, coachPicked: false, boat: null, pass: null }); renderDur(); renderLakePick(); renderLegs();
+  Object.assign(state, { ride: RIDES[0], day: null, time: null, dur: 0, lake: null, riders: 1, groups: [{ l: null, n: 1 }], legs: null, leg: 0, mdays: null, md: 0, equip: 'own', eqSel: {}, last: null, offer: null, coach: null, coachPicked: false, boat: null, pass: null }); renderDur(); renderLakePick(); renderLegs();
   prefill(ui.state.profile); renderGroups(); renderRides(); renderEquip(); renderOffers(); renderCoaches(); renderPassUse(); renderCalendar(); renderSlots(); update();
   $('#done').hidden = true; form.hidden = false;
 });
